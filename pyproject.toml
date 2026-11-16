@@ -29,7 +29,6 @@ dependencies = [
     "e3fp>=1.2.6,<2",
     "huggingface_hub>=0.20.0,<2",
     "joblib>=1.3.0,<2",
-    "mordredcommunity>=2.0.0,<3",
     "numpy>=2.0.0,<3",
     "pandas>=1.5.3,<4",
     "rdkit>=2024.9.5,<=2026.9.3",
@@ -45,6 +44,9 @@ documentation = "https://scikit-fingerprints.readthedocs.io/latest"
 "Bug Tracker" = "https://github.com/scikit-fingerprints/scikit-fingerprints/issues"
 
 [project.optional-dependencies]
+mordredcommunity = [
+    "mordredcommunity>=2.0.0,<3",
+]
 neural = [
     "torch>=2.0.0",
     "chemprop>=2.2.0",
