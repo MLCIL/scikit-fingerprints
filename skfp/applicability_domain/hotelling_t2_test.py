@@ -29,8 +29,8 @@ class HotellingT2TestADChecker(BaseADChecker):
     Parameters
     ----------
     alpha: float, default=0.1
-        Statistical test significance level, in range ``[0, 1]``. Lower values are
-        more conservative and correspond to a smaller applicability domain.
+        Statistical test significance level, in range ``[0, 1]``. Higher values
+        correspond with a smaller applicability domain.
 
     n_jobs : int, default=None
         The number of jobs to run in parallel. :meth:`transform_x_y` and
@@ -57,7 +57,7 @@ class HotellingT2TestADChecker(BaseADChecker):
     >>> import numpy as np
     >>> from skfp.applicability_domain import HotellingT2TestADChecker
     >>> X_train = np.array([[0.0, 1.0], [0.0, 3.0], [3.0, 1.0]])
-    >>> X_test = np.array([[1.0, 1.0], [1.0, 2.0], [20.0, 3.0]])
+    >>> X_test = np.array([[1.0, 1.0], [1.0, 2.0], [50.0, 3.0]])
     >>> hotelling_t2_test_ad_checker = HotellingT2TestADChecker()
     >>> hotelling_t2_test_ad_checker
     HotellingT2TestADChecker()
@@ -101,7 +101,7 @@ class HotellingT2TestADChecker(BaseADChecker):
         self.inv_cov_ = np.linalg.pinv(cov)  # pseudoinverse for numerical stability
 
         # threshold based on critical value from the F-distribution
-        f_val = f_dist.ppf(self.alpha, p, n - p)
+        f_val = f_dist.ppf(1 - self.alpha, p, n - p)
         self.threshold_ = p * (n - 1) * (n + 1) / (n * (n - p)) * f_val
 
         return self
