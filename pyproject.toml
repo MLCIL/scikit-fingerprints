@@ -56,6 +56,7 @@ dev = [
     "coverage",
     "jupyter",
     "mypy",
+    "polars",
     "pre-commit",
     "pytest",
     "pytest-cov",
@@ -72,6 +73,7 @@ test = [
     "pytest",
     "pytest-rerunfailures",
     "zizmor",
+    "polars",
 ]
 
 docs = [
