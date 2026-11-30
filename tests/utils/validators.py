@@ -1,8 +1,11 @@
+import numpy as np
 import pytest
+from numpy.testing import assert_array_equal
 from rdkit.Chem import MolFromSmiles
 
 from skfp.fingerprints import AtomPairFingerprint
 from skfp.utils.validators import (
+    ensure_labels,
     ensure_mols,
     ensure_smiles,
     get_conf_id,
@@ -133,3 +136,20 @@ def test_require_atoms_decorator(min_atoms, only_explicit, expected_message):
         assert expected_message in str(exc_info.value)
     else:
         assert test_function(water_molecule) is True
+
+
+@pytest.mark.parametrize(
+    "labels",
+    [
+        np.array(["active", "inactive"], dtype=object),
+        np.array([np.nan, np.inf]),
+        np.array([]),
+    ],
+)
+def test_ensure_labels(labels):
+    X = ["O"] * len(labels)
+    result = ensure_labels(X, labels)
+
+    assert isinstance(result, np.ndarray)
+    assert result.dtype == labels.dtype
+    assert_array_equal(result, labels)

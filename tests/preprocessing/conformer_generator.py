@@ -129,11 +129,10 @@ def test_conformer_generator_unsupported_force_field_ignored(num_conformers, err
 
 
 def test_conformer_generator_error_handling(smallest_mols_list):
-    y = np.zeros(len(smallest_mols_list))
-
     # last molecule has hard conformers, requiring many tries
     mol_from_smiles = MolFromSmilesTransformer()
     mols = mol_from_smiles.transform(["O", "CC", "[C-]#N", "CC=O", "C1C2CC3C1C1CN3C21"])
+    y = np.zeros(len(mols))
 
     conf_gen = ConformerGenerator(max_gen_attempts=100, errors="raise", n_jobs=-1)
     with pytest.raises(ValueError) as exc_info:
@@ -207,5 +206,14 @@ def test_conformer_generator_with_invalid_label_shape(labels):
     mols = [MolFromSmiles(smi) for smi in ("CCO", "CC", "O")]
     conf_gen = ConformerGenerator()
 
-    with pytest.raises(ValueError, match="only supports 1D target values"):
+    with pytest.raises(ValueError, match="Expected 1D target values"):
+        conf_gen.transform_x_y(mols, labels)
+
+
+@pytest.mark.parametrize("labels", [[10, 20], [10, 20, 30, 40]])
+def test_conformer_generator_with_invalid_label_length(labels):
+    mols = [MolFromSmiles(smi) for smi in ("CCO", "CC", "O")]
+    conf_gen = ConformerGenerator(errors="filter")
+
+    with pytest.raises(ValueError, match="inconsistent numbers of samples"):
         conf_gen.transform_x_y(mols, labels)

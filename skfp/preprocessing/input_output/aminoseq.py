@@ -6,7 +6,12 @@ from rdkit.Chem import Mol, MolFromFASTA
 from sklearn.utils._param_validation import Options
 
 from skfp.bases import BasePreprocessor
-from skfp.utils import get_data_from_indices, no_rdkit_logs, require_strings
+from skfp.utils import (
+    ensure_labels,
+    get_data_from_indices,
+    no_rdkit_logs,
+    require_strings,
+)
 
 
 class MolFromAminoseqTransformer(BasePreprocessor):
@@ -150,12 +155,7 @@ class MolFromAminoseqTransformer(BasePreprocessor):
         y : np.ndarray of shape (n_samples,)
             Array with labels for molecules.
         """
-        y = np.asarray(y)
-        if y.ndim != 1:
-            raise ValueError(
-                f"{self.__class__.__name__} only supports 1D target values, "
-                f"but got y with shape {y.shape}."
-            )
+        y = ensure_labels(X, y)
 
         X = super().transform(X, copy)
         if self.valid_only:

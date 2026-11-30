@@ -139,5 +139,16 @@ def test_from_aminoseq_with_invalid_label_shape(labels):
     sequences = ["AC", "AA", "GG"]
     mol_from_aminoseq = MolFromAminoseqTransformer()
 
-    with pytest.raises(ValueError, match="only supports 1D target values"):
+    with pytest.raises(ValueError, match="Expected 1D target values"):
+        mol_from_aminoseq.transform_x_y(sequences, labels)
+
+
+@pytest.mark.parametrize("labels", [[10, 20], [10, 20, 30, 40]])
+def test_from_aminoseq_with_invalid_label_length(labels):
+    sequences = ["AC", "...", "GG"]
+    mol_from_aminoseq = MolFromAminoseqTransformer(
+        valid_only=True, suppress_warnings=True
+    )
+
+    with pytest.raises(ValueError, match="inconsistent numbers of samples"):
         mol_from_aminoseq.transform_x_y(sequences, labels)

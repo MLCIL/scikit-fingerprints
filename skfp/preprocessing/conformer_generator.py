@@ -25,7 +25,7 @@ from rdkit.ForceField import ForceField
 from sklearn.utils._param_validation import Interval, InvalidParameterError, StrOptions
 
 from skfp.bases import BasePreprocessor
-from skfp.utils import no_rdkit_logs
+from skfp.utils import ensure_labels, no_rdkit_logs
 
 
 class ConformerGenerator(BasePreprocessor):
@@ -270,12 +270,7 @@ class ConformerGenerator(BasePreprocessor):
     def _transform(
         self, X: Sequence[Mol], y, copy: bool = True
     ) -> tuple[list[PropertyMol], np.ndarray]:
-        y = np.asarray(y)
-        if y.ndim != 1:
-            raise ValueError(
-                f"{self.__class__.__name__} only supports 1D target values, "
-                f"but got y with shape {y.shape}."
-            )
+        y = ensure_labels(X, y)
 
         mols = super().transform(X)
 

@@ -3410,7 +3410,7 @@ dev = [
     { name = "coverage" },
     { name = "jupyter" },
     { name = "mypy" },
-    { name = "polars", specifier = ">=1.43.2" },
+    { name = "polars" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -3435,7 +3435,7 @@ eval = [
 ]
 test = [
     { name = "mypy" },
-    { name = "polars", specifier = ">=1.43.2" },
+    { name = "polars" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-rerunfailures" },

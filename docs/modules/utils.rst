@@ -16,6 +16,7 @@ Validators:
     :nosignatures:
     :toctree: generated/
 
+    ensure_labels
     ensure_mols
     ensure_smiles
     get_conf_id

@@ -128,5 +128,18 @@ def test_from_inchi_with_invalid_label_shape(labels):
     ]
     mol_from_inchi = MolFromInchiTransformer()
 
-    with pytest.raises(ValueError, match="only supports 1D target values"):
+    with pytest.raises(ValueError, match="Expected 1D target values"):
+        mol_from_inchi.transform_x_y(inchi, labels)
+
+
+@pytest.mark.parametrize("labels", [[10, 20], [10, 20, 30, 40]])
+def test_from_inchi_with_invalid_label_length(labels):
+    inchi = [
+        MolToInchi(MolFromSmiles("CCO")),
+        "invalid",
+        MolToInchi(MolFromSmiles("O")),
+    ]
+    mol_from_inchi = MolFromInchiTransformer(valid_only=True, suppress_warnings=True)
+
+    with pytest.raises(ValueError, match="inconsistent numbers of samples"):
         mol_from_inchi.transform_x_y(inchi, labels)

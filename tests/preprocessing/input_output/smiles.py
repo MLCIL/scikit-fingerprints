@@ -121,5 +121,14 @@ def test_from_smiles_with_invalid_label_shape(labels):
     smiles = ["CCO", "CC", "O"]
     mol_from_smiles = MolFromSmilesTransformer()
 
-    with pytest.raises(ValueError, match="only supports 1D target values"):
+    with pytest.raises(ValueError, match="Expected 1D target values"):
+        mol_from_smiles.transform_x_y(smiles, labels)
+
+
+@pytest.mark.parametrize("labels", [[10, 20], [10, 20, 30, 40]])
+def test_from_smiles_with_invalid_label_length(labels):
+    smiles = ["CCO", "invalid", "O"]
+    mol_from_smiles = MolFromSmilesTransformer(valid_only=True, suppress_warnings=True)
+
+    with pytest.raises(ValueError, match="inconsistent numbers of samples"):
         mol_from_smiles.transform_x_y(smiles, labels)
