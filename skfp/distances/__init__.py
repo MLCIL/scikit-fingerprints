@@ -92,6 +92,8 @@ from .tanimoto import (
     bulk_tanimoto_binary_similarity,
     bulk_tanimoto_count_distance,
     bulk_tanimoto_count_similarity,
+    isim_tanimoto_median,
+    isim_tanimoto_std,
     tanimoto_binary_distance,
     tanimoto_binary_similarity,
     tanimoto_count_distance,
