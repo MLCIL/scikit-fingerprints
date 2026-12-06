@@ -30,7 +30,8 @@ class HotellingT2TestADChecker(BaseADChecker):
     ----------
     alpha: float, default=0.1
         Statistical test significance level, in range ``[0, 1]``. Higher values
-        correspond with a smaller applicability domain.
+        correspond to a smaller applicability domain. About a ``1 - alpha``
+        fraction of in-distribution data is treated as inside the domain.
 
     n_jobs : int, default=None
         The number of jobs to run in parallel. :meth:`transform_x_y` and
