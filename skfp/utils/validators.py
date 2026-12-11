@@ -2,8 +2,31 @@ import functools
 from collections.abc import Callable, Sequence
 from typing import Any
 
+import numpy as np
 from rdkit.Chem import Mol, MolFromInchi, MolFromSmiles, MolToSmiles
 from rdkit.Chem.PropertyMol import PropertyMol
+from scipy.sparse import csr_array
+from sklearn.utils import check_array
+
+
+def ensure_binary_sparse_array(
+    X: list | np.ndarray | csr_array, *, ensure_min_samples: int = 1
+) -> csr_array:
+    """
+    Convert input to a binary CSR sparse array and validate its values.
+    """
+    X = csr_array(
+        check_array(X, accept_sparse="csr", ensure_min_samples=ensure_min_samples)
+    )
+
+    if not X.has_canonical_format:
+        X = X.astype(np.promote_types(X.dtype, np.uint32), copy=True)
+        X.sum_duplicates()
+
+    if np.any((X.data != 0) & (X.data != 1)):
+        raise ValueError("X must contain only binary values.")
+
+    return X
 
 
 def ensure_mols(X: Sequence[Any]) -> list[Mol]:

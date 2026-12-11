@@ -1,8 +1,12 @@
+import numpy as np
 import pytest
+from numpy.testing import assert_array_equal
 from rdkit.Chem import MolFromSmiles
+from scipy.sparse import csr_array
 
 from skfp.fingerprints import AtomPairFingerprint
 from skfp.utils.validators import (
+    ensure_binary_sparse_array,
     ensure_mols,
     ensure_smiles,
     get_conf_id,
@@ -133,3 +137,36 @@ def test_require_atoms_decorator(min_atoms, only_explicit, expected_message):
         assert expected_message in str(exc_info.value)
     else:
         assert test_function(water_molecule) is True
+
+
+@pytest.mark.parametrize(
+    "X",
+    [
+        [[1, 0]],
+        np.array([[1, 0]]),
+        csr_array([[1, 0]]),
+    ],
+)
+def test_ensure_binary_sparse_array(X):
+    result = ensure_binary_sparse_array(X)
+
+    assert isinstance(result, csr_array)
+    assert_array_equal(result.toarray(), [[1, 0]])
+
+
+@pytest.mark.parametrize(
+    "X",
+    [
+        [[1, 2], [0, 1]],
+        [[1, -1], [0, 1]],
+        [[1, 0.5], [0, 1]],
+        csr_array(([1, 1], [0, 0], [0, 2]), shape=(1, 2)),
+        csr_array(
+            (np.ones(257, dtype=np.uint8), [0] * 257, [0, 257]),
+            shape=(1, 2),
+        ),
+    ],
+)
+def test_ensure_binary_sparse_array_invalid_input(X):
+    with pytest.raises(ValueError, match="X must contain only binary values"):
+        ensure_binary_sparse_array(X)

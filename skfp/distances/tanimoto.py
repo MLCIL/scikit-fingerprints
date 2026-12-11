@@ -2,10 +2,10 @@ from numbers import Integral
 
 import numpy as np
 from scipy.sparse import csr_array
-from sklearn.utils import check_array
 from sklearn.utils._param_validation import Interval, validate_params
 
 from skfp.distances.utils import array_to_csr
+from skfp.utils import ensure_binary_sparse_array
 
 
 @validate_params(
@@ -607,7 +607,7 @@ def bulk_tanimoto_count_distance(
 )
 def isim_tanimoto_median(X: list | np.ndarray | csr_array) -> float:
     r"""
-    Approximate pairwise Tanimoto similarity using iSIM.
+    Compute the approximate median of pairwise Tanimoto similarities.
 
     Computes the mediant approximation of pairwise Tanimoto similarities
     for binary fingerprints using iSIM [1]_.
@@ -628,7 +628,7 @@ def isim_tanimoto_median(X: list | np.ndarray | csr_array) -> float:
     Returns
     -------
     similarity : float
-        Approximate Tanimoto similarity of the fingerprint set.
+        Approximate median of pairwise Tanimoto similarities.
 
     References
     ----------
@@ -645,7 +645,7 @@ def isim_tanimoto_median(X: list | np.ndarray | csr_array) -> float:
     >>> isim_tanimoto_median(X)
     0.3333333333333333
     """
-    X = _validate_isim_input(X)
+    X = ensure_binary_sparse_array(X, ensure_min_samples=2)
     _, intersection, union = _isim_tanimoto_totals(X)
 
     return float(intersection / union) if union != 0 else 1.0
@@ -654,11 +654,13 @@ def isim_tanimoto_median(X: list | np.ndarray | csr_array) -> float:
 @validate_params(
     {
         "X": ["array-like", "sparse matrix"],
-        "sample_size": [Interval(Integral, 2, None, closed="left")],
+        "sample_size": [Interval(Integral, 2, None, closed="left"), None],
     },
     prefer_skip_nested_validation=True,
 )
-def isim_tanimoto_std(X: list | np.ndarray | csr_array, sample_size: int = 50) -> float:
+def isim_tanimoto_std(
+    X: list | np.ndarray | csr_array, sample_size: int | None = None
+) -> float:
     """
     Approximate the standard deviation of Tanimoto similarities using iSIM-sigma.
 
@@ -666,16 +668,17 @@ def isim_tanimoto_std(X: list | np.ndarray | csr_array, sample_size: int = 50) -
     complementary similarity, following iSIM-sigma [1]_. The standard deviation
     is computed from pairwise similarities between the selected fingerprints.
 
-    If the number of fingerprints does not exceed the sample size, the exact
-    standard deviation is computed.
+    If sample_size is None or the number of fingerprints does not exceed
+    the sample size, the exact standard deviation is computed.
 
     Parameters
     ----------
     X : ndarray or CSR sparse array
         Binary fingerprint matrix with at least two rows.
 
-    sample_size : int, default=50
+    sample_size : int or None, default=None
         Maximum number of representative fingerprints to select.
+        If None, all fingerprints are used.
 
     Returns
     -------
@@ -689,10 +692,10 @@ def isim_tanimoto_std(X: list | np.ndarray | csr_array, sample_size: int = 50) -
         Journal of Chemical Information and Modeling (2025).
         <https://doi.org/10.1021/acs.jcim.5c00894>`_
     """
-    X = _validate_isim_input(X)
+    X = ensure_binary_sparse_array(X, ensure_min_samples=2)
     n_samples = X.shape[0]
 
-    if n_samples > sample_size:
+    if sample_size is not None and n_samples > sample_size:
         col_sums, intersection, union = _isim_tanimoto_totals(X)
         row_sums = np.asarray(X.sum(axis=1, dtype=np.float64)).ravel()
 
@@ -716,15 +719,6 @@ def isim_tanimoto_std(X: list | np.ndarray | csr_array, sample_size: int = 50) -
 
     sims = bulk_tanimoto_binary_similarity(X)
     return float(np.std(sims[np.triu_indices(len(sims), k=1)]))
-
-
-def _validate_isim_input(X: list | np.ndarray | csr_array) -> csr_array:
-    X = array_to_csr(check_array(X, accept_sparse="csr", ensure_min_samples=2))
-
-    if np.any((X.data != 0) & (X.data != 1)):
-        raise ValueError("X must contain only binary values.")
-
-    return X
 
 
 def _isim_tanimoto_totals(

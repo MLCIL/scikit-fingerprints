@@ -189,3 +189,13 @@ def test_isim_tanimoto_invalid_input(X):
 
     with pytest.raises(ValueError):
         isim_tanimoto_std(X)
+
+
+def test_isim_tanimoto_std_full_dataset():
+    X = np.array([[1, 0]] * 25 + [[0, 1]] * 26)
+
+    sims = bulk_tanimoto_binary_similarity(X)
+    expected = np.std(sims[np.triu_indices(len(sims), k=1)])
+
+    assert_allclose(isim_tanimoto_std(X), expected)
+    assert_allclose(isim_tanimoto_std(X, sample_size=None), expected)
