@@ -18,20 +18,16 @@ from skfp.utils import ensure_mols, no_rdkit_logs
 _UNBRANCHED_ALKANE_PATTERN = Chem.MolFromSmarts("[R0;D2][R0;D2][R0;D2][R0;D2]")
 
 
-def _count_unbranched_alkanes(mol: Mol) -> int:
-    return len(mol.GetSubstructMatches(_UNBRANCHED_ALKANE_PATTERN, uniquify=True))
-
-
 @lru_cache(maxsize=1)
 def _get_rdkit_2d_descriptors() -> list[tuple[str, Callable]]:
     names = RDKit2DDescriptorsFingerprint._descriptor_names
 
     functions = dict(Descriptors.descList)
-    functions["fr_unbrch_alkane"] = _count_unbranched_alkanes
 
-    missing = set(names) - set(functions)
-    if missing:
-        raise ValueError(f"Missing RDKit descriptors: {sorted(missing)}")
+    # Preserve the original descriptor definition used by descriptastorus.
+    functions["fr_unbrch_alkane"] = lambda mol: len(
+        mol.GetSubstructMatches(_UNBRANCHED_ALKANE_PATTERN, uniquify=True)
+    )
 
     return [(name, functions[name]) for name in names]
 
@@ -61,45 +57,37 @@ def _get_rdkit_2d_molpile_cdf() -> dict:
 
 
 def _normalize_rdkit_2d(
-    values: Sequence[float | None], feature_names: Sequence[str]
+    values: Sequence[float | None] | np.ndarray, feature_names: Sequence[str]
 ) -> np.ndarray:
     """Normalize RDKit 2D descriptors using the original CDF distributions."""
     distributions = _get_rdkit_2d_distributions()
     result = np.zeros(len(values), dtype=np.float64)
 
     for i, (name, value) in enumerate(zip(feature_names, values, strict=True)):
-        if name not in distributions:
-            continue
-
         dist_name, params, min_val, max_val = distributions[name]
 
-        if dist_name in ("gilbrat", "gibrat"):
-            dist_name = "gilbrat" if hasattr(stats, "gilbrat") else "gibrat"
+        if value is None:
+            continue
 
-        try:
-            dist = getattr(stats, dist_name)
-            clipped = np.clip(value, min_val, max_val)
+        dist = getattr(stats, dist_name)
+        clipped = np.clip(value, min_val, max_val)
 
-            normalized = dist.cdf(
-                clipped, *params[:-2], loc=params[-2], scale=params[-1]
-            )
+        normalized = dist.cdf(clipped, *params[:-2], loc=params[-2], scale=params[-1])
 
-            result[i] = np.clip(normalized, 0.0, 1.0)
-        except Exception:  # noqa: BLE001
-            result[i] = 0.0
+        result[i] = np.clip(normalized, 0.0, 1.0)
 
     return result
 
 
 def _normalize_rdkit_2d_molpile(
-    values: Sequence[float | None],
+    values: Sequence[float | None] | np.ndarray,
     feature_names: Sequence[str],
 ) -> np.ndarray:
     distributions = _get_rdkit_2d_molpile_cdf()
     result = np.zeros(len(values), dtype=np.float64)
 
     for i, (name, value) in enumerate(zip(feature_names, values, strict=True)):
-        if name not in distributions or value is None or np.isnan(value):
+        if value is None or np.isnan(value):
             continue
 
         thresholds, probabilities = distributions[name]
@@ -125,9 +113,8 @@ class RDKit2DDescriptorsFingerprint(BaseFingerprintTransformer):
     are available:
 
     - ``"descriptastorus"`` - original parametric distributions from descriptastorus,
-      fitted using a large collection of molecules from ChEMBL [3]_
-    - ``"molpile"`` - empirical CDFs calculated on the whole MolPILE dataset [4]_,
-      which covers a broad chemical space of over 220 million molecules
+      fitted using ChEMBL molecules [3]_
+    - ``"molpile"`` - empirical CDFs fitted to MolPILE dataset [4]_
 
     Typical correct values should be small, but it often results in NaN or infinity
     for some descriptors. Value clipping with ``clip_val`` parameter, feature selection,
@@ -503,13 +490,13 @@ class RDKit2DDescriptorsFingerprint(BaseFingerprintTransformer):
         with no_rdkit_logs():
             results = []
             for mol in mols:
-                raw_values = []
+                raw_values = np.empty(len(descriptors), dtype=object)
 
-                for _, func in descriptors:
+                for i, (_, func) in enumerate(descriptors):
                     try:
-                        raw_values.append(func(mol))
+                        raw_values[i] = func(mol)
                     except Exception:  # noqa: BLE001
-                        raw_values.append(None)
+                        raw_values[i] = None
 
                 if self.normalization == "molpile":
                     values = _normalize_rdkit_2d_molpile(raw_values, feature_names)

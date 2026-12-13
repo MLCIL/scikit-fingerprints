@@ -7,6 +7,7 @@ from scipy.sparse import csr_array
 
 from skfp.fingerprints import RDKit2DDescriptorsFingerprint
 from skfp.fingerprints.rdkit_2d_desc import (
+    _get_rdkit_2d_descriptors,
     _get_rdkit_2d_distributions,
     _get_rdkit_2d_molpile_cdf,
     _normalize_rdkit_2d,
@@ -142,11 +143,11 @@ def test_rdkit_2d_desc_cdf_clipping():
 
 def test_rdkit_2d_desc_cdf_missing_values():
     result = _normalize_rdkit_2d(
-        [None, 5.0],
-        ["ExactMolWt", "unknown_descriptor"],
+        [None, np.nan],
+        ["ExactMolWt", "ExactMolWt"],
     )
 
-    assert_equal(result, [0.0, 0.0])
+    assert_equal(result, [0.0, np.nan])
 
 
 def test_rdkit_2d_desc_normalization_argument(smallest_mols_list):
@@ -235,3 +236,39 @@ def test_rdkit_2d_desc_molpile_cdf():
         result,
         [0.0, probabilities[0], 1.0, 0.0, 0.0, 0.0, 1.0],
     )
+
+
+def test_rdkit_2d_desc_distributions_feature_names():
+    feature_names = set(RDKit2DDescriptorsFingerprint().get_feature_names_out())
+
+    assert feature_names.issubset(_get_rdkit_2d_distributions())
+
+    assert feature_names.issubset(_get_rdkit_2d_molpile_cdf())
+
+
+def test_rdkit_2d_desc_failed_descriptor(monkeypatch):
+    def failing_descriptor(_mol):
+        raise ValueError("Descriptor calculation failed")
+
+    descriptors = [
+        (name, failing_descriptor if name == "ExactMolWt" else func)
+        for name, func in _get_rdkit_2d_descriptors()
+    ]
+
+    monkeypatch.setattr(
+        "skfp.fingerprints.rdkit_2d_desc._get_rdkit_2d_descriptors",
+        lambda: descriptors,
+    )
+
+    fp = RDKit2DDescriptorsFingerprint()
+    idx = list(fp.get_feature_names_out()).index("ExactMolWt")
+
+    raw = fp.transform(["CC"])
+    normalized = RDKit2DDescriptorsFingerprint(
+        normalization="descriptastorus"
+    ).transform(["CC"])
+    molpile = RDKit2DDescriptorsFingerprint(normalization="molpile").transform(["CC"])
+
+    assert np.isnan(raw[0, idx])
+    assert_equal(normalized[0, idx], 0.0)
+    assert_equal(molpile[0, idx], 0.0)
