@@ -143,7 +143,7 @@ def test_require_atoms_decorator(min_atoms, only_explicit, expected_message):
     [
         np.array(["active", "inactive"], dtype=object),
         np.array([np.nan, np.inf]),
-        np.array([]),
+        np.array([1]),
     ],
 )
 def test_ensure_labels(labels):
@@ -153,3 +153,8 @@ def test_ensure_labels(labels):
     assert isinstance(result, np.ndarray)
     assert result.dtype == labels.dtype
     assert_array_equal(result, labels)
+
+
+def test_ensure_labels_empty():
+    with pytest.raises(ValueError, match="minimum of 1"):
+        ensure_labels([], np.array([]))

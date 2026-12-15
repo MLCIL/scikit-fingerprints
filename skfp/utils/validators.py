@@ -128,7 +128,7 @@ def ensure_labels(X, y) -> np.ndarray:
     Convert labels to a 1D NumPy array and check that X and y have equal length.
     """
     y = check_array(
-        y, dtype=None, ensure_2d=False, ensure_all_finite=False, ensure_min_samples=0
+        y, dtype=None, ensure_2d=False, ensure_all_finite=False, ensure_min_samples=1
     )
     if y.ndim != 1:
         raise ValueError(f"Expected 1D target values, but got y with shape {y.shape}.")
