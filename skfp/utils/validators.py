@@ -20,8 +20,7 @@ def ensure_binary_sparse_array(
     )
 
     if not X.has_canonical_format:
-        X = X.astype(np.promote_types(X.dtype, np.uint32), copy=True)
-        X.sum_duplicates()
+        raise ValueError("X must be in canonical CSR format.")
 
     if np.any((X.data != 0) & (X.data != 1)):
         raise ValueError("X must contain only binary values.")

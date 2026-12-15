@@ -607,9 +607,9 @@ def bulk_tanimoto_count_distance(
 )
 def isim_tanimoto_median(X: list | np.ndarray | csr_array) -> float:
     r"""
-    Compute the approximate median of pairwise Tanimoto similarities.
+    Median of Tanimoto pairwise similarities.
 
-    Computes the mediant approximation of pairwise Tanimoto similarities
+    Computes the approximate median of pairwise Tanimoto similarities
     for binary fingerprints using iSIM [1]_.
 
     .. math::
@@ -662,7 +662,7 @@ def isim_tanimoto_std(
     X: list | np.ndarray | csr_array, sample_size: int | None = None
 ) -> float:
     """
-    Approximate the standard deviation of Tanimoto similarities using iSIM-sigma.
+    Compute standard deviation of Tanimoto pairwise similarities.
 
     Selects representative fingerprints using stratified sampling based on
     complementary similarity, following iSIM-sigma [1]_. The standard deviation

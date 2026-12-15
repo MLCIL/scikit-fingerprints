@@ -160,13 +160,24 @@ def test_ensure_binary_sparse_array(X):
         [[1, 2], [0, 1]],
         [[1, -1], [0, 1]],
         [[1, 0.5], [0, 1]],
+    ],
+)
+def test_ensure_binary_sparse_array_invalid_input(X):
+    with pytest.raises(ValueError, match="X must contain only binary values"):
+        ensure_binary_sparse_array(X)
+
+
+@pytest.mark.parametrize(
+    "X",
+    [
         csr_array(([1, 1], [0, 0], [0, 2]), shape=(1, 2)),
         csr_array(
             (np.ones(257, dtype=np.uint8), [0] * 257, [0, 257]),
             shape=(1, 2),
         ),
+        csr_array(([1, 1], [1, 0], [0, 2]), shape=(1, 2)),
     ],
 )
-def test_ensure_binary_sparse_array_invalid_input(X):
-    with pytest.raises(ValueError, match="X must contain only binary values"):
+def test_ensure_binary_sparse_array_noncanonical(X):
+    with pytest.raises(ValueError, match="X must be in canonical CSR format"):
         ensure_binary_sparse_array(X)
