@@ -36,7 +36,16 @@ jobs:
         uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b  # v8.1.0
 
       - name: Install pandoc
+        if: runner.os != 'Windows'
         uses: pandoc/actions/setup@86321b6dd4675f5014c611e05088e10d4939e09e  # v1
+
+      # pandoc/actions/setup needs unzip, which Windows runners do not have
+      - name: Install pandoc (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install pandoc -y --no-progress
+          "C:\Program Files\Pandoc" >> $env:GITHUB_PATH
 
       # make sure cache directory exists at this stage, otherwise cache
       # will always be ignored
