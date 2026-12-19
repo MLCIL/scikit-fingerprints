@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from numpy.testing import assert_equal
 from rdkit.Chem.rdFingerprintGenerator import (
     GetMorganFeatureAtomInvGen,
@@ -63,7 +64,7 @@ def test_topological_torsion_sparse_count_fingerprint(smiles_list, mols_list):
 
 def test_pharmacophoric_invariants(smiles_list, mols_list):
     pharma_tt_fp = TopologicalTorsionFingerprint(
-        use_pharmacophoric_invariants=True, n_jobs=-1
+        atom_invariants="pharmacophoric_invariants", n_jobs=-1
     )
     X_skfp = pharma_tt_fp.transform(smiles_list)
 
@@ -76,3 +77,28 @@ def test_pharmacophoric_invariants(smiles_list, mols_list):
     assert_equal(X_skfp.shape, (len(smiles_list), pharma_tt_fp.fp_size))
     assert_equal(X_skfp.dtype, np.uint8)
     assert np.all(np.isin(X_skfp, [0, 1]))
+
+
+@pytest.mark.parametrize("count", [False, True])
+def test_topological_torsion_chirality(smiles_list, mols_list, count):
+    tt_fp = TopologicalTorsionFingerprint(
+        include_chirality=True, count=count, n_jobs=-1
+    )
+    X_skfp = tt_fp.transform(smiles_list)
+
+    fp_gen = GetTopologicalTorsionGenerator(includeChirality=True)
+    fp_func = (
+        fp_gen.GetCountFingerprintAsNumPy if count else fp_gen.GetFingerprintAsNumPy
+    )
+    X_rdkit = np.array([fp_func(mol) for mol in mols_list])
+
+    assert_equal(X_skfp, X_rdkit)
+
+
+def test_topological_torsion_explicit_default_preset(smiles_list):
+    X_named = TopologicalTorsionFingerprint(
+        atom_invariants="topological_torsion_invariants", n_jobs=-1
+    ).transform(smiles_list)
+    X_default = TopologicalTorsionFingerprint(n_jobs=-1).transform(smiles_list)
+
+    assert_equal(X_named, X_default)

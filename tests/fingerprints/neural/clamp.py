@@ -1,4 +1,5 @@
 import os
+import warnings
 
 import numpy as np
 import pytest
@@ -51,6 +52,13 @@ def test_clamp_parallel_consistency(smiles_list):
     X_parallel = CLAMPFingerprint(n_jobs=-1).transform(smiles_list)
 
     assert_allclose(X_serial, X_parallel, atol=1e-5)
+
+
+def test_clamp_input_does_not_raise_warnings(smiles_list):
+    # input fingerprints must not use deprecated parameters
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        CLAMPFingerprint()._prepare_input(smiles_list)
 
 
 def _load_clamp_data_file() -> np.ndarray:

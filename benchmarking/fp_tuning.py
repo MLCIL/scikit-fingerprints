@@ -41,7 +41,9 @@ def fp_name_to_fp(fp_name: str) -> tuple[BaseFingerprintTransformer, dict]:
         fingerprint = fps.EStateFingerprint(n_jobs=-1)
         fp_params_grid = {"variant": ["sum", "bit", "count"]}
     elif fp_name == "FCFP":
-        fingerprint = fps.ECFPFingerprint(use_pharmacophoric_invariants=True, n_jobs=-1)
+        fingerprint = fps.ECFPFingerprint(
+            atom_invariants="pharmacophoric_invariants", n_jobs=-1
+        )
         fp_params_grid = {
             "fp_size": [1024, 2048, 4096],
             "radius": [2, 3],

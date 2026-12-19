@@ -187,7 +187,7 @@ class CLAMPFingerprint(BaseNeuralFingerprintTransformer):
         ecfp = ECFPFingerprint(
             fp_size=8192,
             radius=2,
-            use_pharmacophoric_invariants=True,
+            atom_invariants="pharmacophoric_invariants",
             include_chirality=True,
             count=True,
         )

@@ -9,6 +9,7 @@ from scipy.sparse import csr_array
 from sklearn.utils._param_validation import InvalidParameterError
 
 from skfp.fingerprints import AtomPairFingerprint
+from skfp.fingerprints._atom_invariants import create_atom_invariants_function
 
 
 def test_atom_pair_bit_fingerprint(smiles_list, mols_list):
@@ -136,7 +137,9 @@ def test_atom_pair_sparse_3D_count_fingerprint(mols_conformers_list):
 
 
 def test_pharmacophoric_invariants(smiles_list, mols_list):
-    pharma_ap_fp = AtomPairFingerprint(use_pharmacophoric_invariants=True, n_jobs=-1)
+    pharma_ap_fp = AtomPairFingerprint(
+        atom_invariants="pharmacophoric_invariants", n_jobs=-1
+    )
     X_skfp = pharma_ap_fp.transform(smiles_list)
 
     fp_gen = GetAtomPairGenerator(atomInvariantsGenerator=GetMorganFeatureAtomInvGen())
@@ -193,3 +196,61 @@ def test_atom_pair_wrong_distances(smiles_list):
     atom_pair_fp = AtomPairFingerprint(min_distance=3, max_distance=2)
     with pytest.raises(InvalidParameterError):
         atom_pair_fp.transform(smiles_list)
+
+
+@pytest.mark.parametrize("count", [False, True])
+def test_atom_pair_chirality(smiles_list, mols_list, count):
+    atom_pair_fp = AtomPairFingerprint(include_chirality=True, count=count, n_jobs=-1)
+    X_skfp = atom_pair_fp.transform(smiles_list)
+
+    fp_gen = GetAtomPairGenerator(includeChirality=True)
+    fp_func = (
+        fp_gen.GetCountFingerprintAsNumPy if count else fp_gen.GetFingerprintAsNumPy
+    )
+    X_rdkit = np.array([fp_func(mol) for mol in mols_list])
+
+    assert_equal(X_skfp, X_rdkit)
+
+
+def test_atom_pair_chirality_with_custom_invariants(mols_list):
+    # for atom pairs, RDKit includeChirality also affects how atom pairs are hashed,
+    # so it is set whenever chirality is a selected component
+    components = ["atom_type", "donor", "chirality"]
+    atom_pair_fp = AtomPairFingerprint(atom_invariants=components, count=True)
+    X_skfp = atom_pair_fp.transform(mols_list)
+
+    fp_gen = GetAtomPairGenerator(includeChirality=True)
+    invariants_func = create_atom_invariants_function(components)
+    X_rdkit = np.array(
+        [
+            fp_gen.GetCountFingerprintAsNumPy(
+                mol, customAtomInvariants=invariants_func(mol)
+            )
+            for mol in mols_list
+        ]
+    )
+
+    assert_equal(X_skfp, X_rdkit)
+
+
+def test_atom_pair_3D_with_custom_invariants(mols_conformers_list):
+    components = ["atom_type", "donor", "acceptor"]
+    atom_pair_fp = AtomPairFingerprint(
+        atom_invariants=components, use_3D=True, count=True, n_jobs=-1
+    )
+    X_skfp = atom_pair_fp.transform(mols_conformers_list)
+
+    fp_gen = GetAtomPairGenerator(use2D=False)
+    invariants_func = create_atom_invariants_function(components)
+    X_rdkit = np.array(
+        [
+            fp_gen.GetCountFingerprintAsNumPy(
+                mol,
+                confId=mol.GetIntProp("conf_id"),
+                customAtomInvariants=invariants_func(mol),
+            )
+            for mol in mols_conformers_list
+        ]
+    )
+
+    assert_equal(X_skfp, X_rdkit)

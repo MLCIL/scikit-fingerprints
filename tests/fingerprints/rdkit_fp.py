@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 from numpy.testing import assert_equal
 from rdkit.Chem.rdFingerprintGenerator import (
+    GetAtomPairAtomInvGen,
     GetMorganFeatureAtomInvGen,
     GetRDKitFPGenerator,
 )
@@ -64,7 +65,9 @@ def test_rdkit_sparse_count_fingerprint(smiles_list, mols_list):
 
 
 def test_pharmacophoric_invariants(smiles_list, mols_list):
-    pharma_rdkit_fp = RDKitFingerprint(use_pharmacophoric_invariants=True, n_jobs=-1)
+    pharma_rdkit_fp = RDKitFingerprint(
+        atom_invariants="pharmacophoric_invariants", n_jobs=-1
+    )
     X_skfp = pharma_rdkit_fp.transform(smiles_list)
 
     fp_gen = GetRDKitFPGenerator(atomInvariantsGenerator=GetMorganFeatureAtomInvGen())
@@ -80,3 +83,13 @@ def test_rdkit_wrong_path_lengths(smiles_list):
     rdkit_fp = RDKitFingerprint(min_path=3, max_path=2)
     with pytest.raises(InvalidParameterError):
         rdkit_fp.transform(smiles_list)
+
+
+def test_rdkit_atom_pair_invariants(smiles_list, mols_list):
+    rdkit_fp = RDKitFingerprint(atom_invariants="atom_pair_invariants", n_jobs=-1)
+    X_skfp = rdkit_fp.transform(smiles_list)
+
+    fp_gen = GetRDKitFPGenerator(atomInvariantsGenerator=GetAtomPairAtomInvGen())
+    X_rdkit = np.array([fp_gen.GetFingerprintAsNumPy(mol) for mol in mols_list])
+
+    assert_equal(X_skfp, X_rdkit)
