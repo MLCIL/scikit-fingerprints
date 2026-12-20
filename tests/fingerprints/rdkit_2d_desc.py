@@ -4,6 +4,8 @@ import numpy as np
 from descriptastorus.descriptors import RDKit2D, RDKit2DNormalized
 from numpy.testing import assert_allclose, assert_equal, assert_raises
 from scipy.sparse import csr_array
+from sklearn.base import clone
+from sklearn.utils._param_validation import InvalidParameterError
 
 from skfp.fingerprints import RDKit2DDescriptorsFingerprint
 from skfp.fingerprints.rdkit_2d_desc import (
@@ -158,44 +160,63 @@ def test_rdkit_2d_desc_normalization_argument(smallest_mols_list):
 
     assert_allclose(raw_default, raw_none, equal_nan=True)
 
+    old_fp = RDKit2DDescriptorsFingerprint(normalized=True)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always", FutureWarning)
-        old_fp = RDKit2DDescriptorsFingerprint(normalized=True)
+        X_old = old_fp.transform(mols)
 
     assert_equal(len(caught), 1)
     assert_equal(caught[0].category, FutureWarning)
 
     new_fp = RDKit2DDescriptorsFingerprint(normalization="descriptastorus")
+    assert_allclose(X_old, new_fp.transform(mols), equal_nan=True)
 
-    assert_allclose(
-        old_fp.transform(mols),
-        new_fp.transform(mols),
-        equal_nan=True,
-    )
-
+    old_raw_fp = RDKit2DDescriptorsFingerprint(normalized=False)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always", FutureWarning)
-        old_raw_fp = RDKit2DDescriptorsFingerprint(normalized=False)
+        X_old_raw = old_raw_fp.transform(mols)
 
     assert_equal(len(caught), 1)
     assert_equal(caught[0].category, FutureWarning)
 
-    assert_allclose(
-        old_raw_fp.transform(mols),
-        raw_default,
-        equal_nan=True,
-    )
+    assert_allclose(X_old_raw, raw_default, equal_nan=True)
+
+
+def test_rdkit_2d_desc_normalized_no_warning_on_init_and_clone():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        fp = RDKit2DDescriptorsFingerprint(normalized=True)
+        clone(fp)
 
 
 def test_rdkit_2d_desc_normalization_invalid_arguments():
-    with assert_raises(ValueError):
-        RDKit2DDescriptorsFingerprint(
-            normalized=True,
-            normalization="descriptastorus",
-        )
+    fp = RDKit2DDescriptorsFingerprint(
+        normalized=True,
+        normalization="descriptastorus",
+    )
+    with assert_raises(InvalidParameterError):
+        fp.transform(["CCO"])
 
     with assert_raises(ValueError):
         RDKit2DDescriptorsFingerprint(normalization="invalid").transform(["CCO"])
+
+
+def test_rdkit_2d_desc_normalization_conflict_after_set_params():
+    fp_raw = RDKit2DDescriptorsFingerprint(normalized=False)
+    fp_norm = RDKit2DDescriptorsFingerprint(normalized=True)
+
+    fp_raw.set_params(normalization="descriptastorus")
+    with assert_raises(ValueError):
+        fp_raw.transform(["CCO"])
+
+    fp_norm.set_params(normalization="molpile")
+    with assert_raises(ValueError):
+        fp_norm.transform(["CCO"])
+
+    # switching fully to the new parameter works
+    fp_raw.set_params(normalized=None)
+    result = fp_raw.transform(["CCO"])
+    assert np.all((result >= 0) & (result <= 1))
 
 
 def test_rdkit_2d_desc_molpile_fingerprint(smallest_mols_list):

@@ -10,7 +10,11 @@ from rdkit import Chem
 from rdkit.Chem import Descriptors, Mol
 from scipy import stats
 from scipy.sparse import csr_array
-from sklearn.utils._param_validation import Interval, StrOptions
+from sklearn.utils._param_validation import (
+    Interval,
+    InvalidParameterError,
+    StrOptions,
+)
 
 from skfp.bases import BaseFingerprintTransformer
 from skfp.utils import ensure_mols, no_rdkit_logs
@@ -424,17 +428,32 @@ class RDKit2DDescriptorsFingerprint(BaseFingerprintTransformer):
 
         self.normalization = normalization
 
-        if normalized is not None:
-            if normalization != "none":
-                raise ValueError(
-                    "Use either 'normalized' or 'normalization', not both."
+    def _validate_params(self) -> None:
+        super()._validate_params()
+        if self.normalized is not None:
+            if self.normalization != "none":
+                raise InvalidParameterError(
+                    f"Use either 'normalized' or 'normalization' parameter of "
+                    f"{self.__class__.__name__}, not both, got: "
+                    f"normalized={self.normalized}, "
+                    f"normalization={self.normalization!r}"
                 )
-
             warnings.warn(
                 "The 'normalized' parameter is deprecated. Use 'normalization' instead.",
                 FutureWarning,
-                stacklevel=2,
+                stacklevel=6,
             )
+
+    def _resolve_normalization(self) -> str:
+        """
+        Combine deprecated ``normalized`` and ``normalization`` into a single
+        normalization mode. Assumes parameters were already checked by
+        ``_validate_params()``.
+        """
+        if self.normalized is None:
+            return self.normalization
+        else:
+            return "descriptastorus" if self.normalized else "none"
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:  # noqa: ARG002  # noqa: ARG002
         """
@@ -480,10 +499,7 @@ class RDKit2DDescriptorsFingerprint(BaseFingerprintTransformer):
         descriptors = _get_rdkit_2d_descriptors()
         feature_names = [name for name, _ in descriptors]
 
-        if self.normalized is None:
-            use_normalization = self.normalization == "descriptastorus"
-        else:
-            use_normalization = self.normalized
+        normalization = self._resolve_normalization()
 
         # turn off RDKit logs, since some descriptors do not use MorganGenerator
         # and generate a lot of warnings
@@ -498,9 +514,9 @@ class RDKit2DDescriptorsFingerprint(BaseFingerprintTransformer):
                     except Exception:  # noqa: BLE001
                         raw_values[i] = None
 
-                if self.normalization == "molpile":
+                if normalization == "molpile":
                     values = _normalize_rdkit_2d_molpile(raw_values, feature_names)
-                elif use_normalization:
+                elif normalization == "descriptastorus":
                     values = _normalize_rdkit_2d(raw_values, feature_names)
                 else:
                     values = np.asarray(raw_values, dtype=np.float64)
