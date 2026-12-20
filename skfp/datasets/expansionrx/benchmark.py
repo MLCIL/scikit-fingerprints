@@ -263,7 +263,7 @@ def load_expansionrx_dataset(
     {
         "dataset_name": [StrOptions(set(EXPANSIONRX_DATASET_NAMES))],
         "data_dir": [None, str, os.PathLike],
-        "as_frame": ["boolean"],
+        "as_dict": ["boolean"],
         "verbose": ["boolean"],
         "force_update": ["boolean"],
     },
