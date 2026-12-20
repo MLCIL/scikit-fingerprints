@@ -62,3 +62,19 @@ def test_hotelling_t2_test_pass_y_train():
     y_train = np.zeros(len(X_train))
     ad_checker = HotellingT2TestADChecker()
     ad_checker.fit(X_train, y_train)
+
+
+@pytest.mark.parametrize("alpha", [0.05, 0.1, 0.25])
+def test_hotelling_t2_test_rejection_rate_matches_alpha(alpha):
+    # for data from the training distribution, about alpha fraction
+    # should be outside AD
+    rng = np.random.default_rng(0)
+    X_train = rng.normal(size=(1000, 3))
+    X_test = rng.normal(size=(20000, 3))
+
+    ad_checker = HotellingT2TestADChecker(alpha=alpha)
+    ad_checker.fit(X_train)
+    preds = ad_checker.predict(X_test)
+
+    rejection_rate = 1 - preds.mean()
+    assert abs(rejection_rate - alpha) < 0.02
