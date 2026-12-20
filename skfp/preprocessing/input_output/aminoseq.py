@@ -6,7 +6,12 @@ from rdkit.Chem import Mol, MolFromFASTA
 from sklearn.utils._param_validation import Options
 
 from skfp.bases import BasePreprocessor
-from skfp.utils import get_data_from_indices, no_rdkit_logs, require_strings
+from skfp.utils import (
+    ensure_labels,
+    get_data_from_indices,
+    no_rdkit_logs,
+    require_strings,
+)
 
 
 class MolFromAminoseqTransformer(BasePreprocessor):
@@ -136,8 +141,8 @@ class MolFromAminoseqTransformer(BasePreprocessor):
         X : {sequence, array-like} of shape (n_samples,)
             Sequence containing amino-acid sequence strings.
 
-        y : np.ndarray of shape (n_samples,)
-            Array with labels for molecules.
+        y : {sequence, array-like} of shape (n_samples,)
+            Sequence containing labels for molecules.
 
         copy : bool, default=False
             Unused, kept for scikit-learn compatibility.
@@ -150,6 +155,8 @@ class MolFromAminoseqTransformer(BasePreprocessor):
         y : np.ndarray of shape (n_samples,)
             Array with labels for molecules.
         """
+        y = ensure_labels(X, y)
+
         X = super().transform(X, copy)
         if self.valid_only:
             idxs_to_keep = [

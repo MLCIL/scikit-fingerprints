@@ -25,7 +25,7 @@ from rdkit.ForceField import ForceField
 from sklearn.utils._param_validation import Interval, InvalidParameterError, StrOptions
 
 from skfp.bases import BasePreprocessor
-from skfp.utils import no_rdkit_logs
+from skfp.utils import ensure_labels, no_rdkit_logs
 
 
 class ConformerGenerator(BasePreprocessor):
@@ -206,7 +206,7 @@ class ConformerGenerator(BasePreprocessor):
             )
 
     def transform_x_y(
-        self, X: Sequence[Mol], y: np.ndarray, copy: bool = False
+        self, X: Sequence[Mol], y, copy: bool = False
     ) -> tuple[list[PropertyMol], np.ndarray]:
         """
         Generate conformers for molecules.
@@ -221,8 +221,8 @@ class ConformerGenerator(BasePreprocessor):
         X : {sequence, array-like} of shape (n_samples,)
             Sequence containing RDKit ``Mol`` objects.
 
-        y : np.ndarray of shape (n_samples,)
-            Array with labels for molecules.
+        y : {sequence, array-like} of shape (n_samples,)
+            Sequence containing labels for molecules.
 
         copy : bool, default=False
             Copy the labels ``y`` or not. Input molecules are never modified in
@@ -268,8 +268,10 @@ class ConformerGenerator(BasePreprocessor):
         return X
 
     def _transform(
-        self, X: Sequence[Mol], y: np.ndarray, copy: bool = True
+        self, X: Sequence[Mol], y, copy: bool = True
     ) -> tuple[list[PropertyMol], np.ndarray]:
+        y = ensure_labels(X, y)
+
         mols = super().transform(X)
 
         if copy:

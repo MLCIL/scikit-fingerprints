@@ -1,5 +1,5 @@
 version = 1
-revision = 2
+revision = 3
 requires-python = ">=3.11, <3.14"
 resolution-markers = [
     "python_full_version >= '3.12' and sys_platform == 'win32'",
@@ -3352,6 +3352,7 @@ dev = [
     { name = "descriptastorus" },
     { name = "jupyter" },
     { name = "mypy" },
+    { name = "polars" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -3379,6 +3380,7 @@ eval = [
 test = [
     { name = "descriptastorus" },
     { name = "mypy" },
+    { name = "polars" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-rerunfailures" },
@@ -3409,6 +3411,7 @@ dev = [
     { name = "descriptastorus", specifier = ">=2.0.0,<3" },
     { name = "jupyter" },
     { name = "mypy" },
+    { name = "polars" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -3434,6 +3437,7 @@ eval = [
 test = [
     { name = "descriptastorus", specifier = ">=2.0.0,<3" },
     { name = "mypy" },
+    { name = "polars" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-rerunfailures" },
