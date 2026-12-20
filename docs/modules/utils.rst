@@ -17,6 +17,7 @@ Validators:
     :toctree: generated/
 
     ensure_binary_sparse_array
+    ensure_labels
     ensure_mols
     ensure_smiles
     get_conf_id

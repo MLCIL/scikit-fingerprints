@@ -7,6 +7,7 @@ from scipy.sparse import csr_array
 from skfp.fingerprints import AtomPairFingerprint
 from skfp.utils.validators import (
     ensure_binary_sparse_array,
+    ensure_labels,
     ensure_mols,
     ensure_smiles,
     get_conf_id,
@@ -181,3 +182,25 @@ def test_ensure_binary_sparse_array_invalid_input(X):
 def test_ensure_binary_sparse_array_noncanonical(X):
     with pytest.raises(ValueError, match="X must be in canonical CSR format"):
         ensure_binary_sparse_array(X)
+
+
+@pytest.mark.parametrize(
+    "labels",
+    [
+        np.array(["active", "inactive"], dtype=object),
+        np.array([np.nan, np.inf]),
+        np.array([1]),
+    ],
+)
+def test_ensure_labels(labels):
+    X = ["O"] * len(labels)
+    result = ensure_labels(X, labels)
+
+    assert isinstance(result, np.ndarray)
+    assert result.dtype == labels.dtype
+    assert_array_equal(result, labels)
+
+
+def test_ensure_labels_empty():
+    with pytest.raises(ValueError, match="minimum of 1"):
+        ensure_labels([], np.array([]))
