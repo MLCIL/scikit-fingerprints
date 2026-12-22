@@ -28,13 +28,13 @@ def load_hlm_clint(
     The task is to predict the log10 of human liver microsomal intrinsic
     clearance (HLM CLint, in mL/min/kg) of molecules [1]_.
 
-    ==================   ==============
-    Tasks                             1
-    Task type                regression
-    Total samples                  3087
-    Recommended split              time
-    Recommended metric              MAE
-    ==================   ==============
+    ==================   =================
+    Tasks                                1
+    Task type                   regression
+    Total samples                     3086
+    Recommended split    predefined random
+    Recommended metric                 MAE
+    ==================   =================
 
     Parameters
     ----------
@@ -74,21 +74,17 @@ def load_hlm_clint(
     >>> from skfp.datasets.biogen_adme import load_hlm_clint
     >>> dataset = load_hlm_clint()
     >>> dataset  # doctest: +SKIP
-    (['CNc1cc(Nc2cccn(-c3ccccn3)c2=O)nn2c(C(=O)N[C@@H]3C[C@@H]3F)cnc12', ..., 'Cc1cccc(/C=N/Nc2cc(N3CCOCC3)n3nc(-c4ccncc4)cc3n2)c1'], \
-    array([0.676, ..., 1.507]))
+    (['COCCN(C)c1ccc(CN2CCc3nn(C)c(=O)cc3C2)cn1', ..., 'Cc1ccc2cc(C(=O)N(C)CCC#N)[nH]c2c1'], \
+    array([0.676, ..., 1.791]))
     """
     df = fetch_dataset(
         data_dir,
-        dataset_name="Biogen_ADME_HLM_CLint",
+        dataset_name="Biogen_ADME_HLM_CLint_v2",
         filename="hlm_clint.csv",
         verbose=verbose,
         force_update=force_update,
     )
-    return (
-        df
-        if as_frame
-        else get_mol_strings_and_labels(df, non_target_columns="Internal ID")
-    )
+    return df if as_frame else get_mol_strings_and_labels(df)
 
 
 @validate_params(
@@ -112,13 +108,13 @@ def load_mdr1_mdck_er(
     The task is to predict the log10 of MDR1-MDCK efflux ratio
     (B-A/A-B) of molecules [1]_.
 
-    ==================   ==============
-    Tasks                             1
-    Task type                regression
-    Total samples                  2642
-    Recommended split              time
-    Recommended metric              MAE
-    ==================   ==============
+    ==================   =================
+    Tasks                                1
+    Task type                   regression
+    Total samples                     2641
+    Recommended split    predefined random
+    Recommended metric                 MAE
+    ==================   =================
 
     Parameters
     ----------
@@ -158,21 +154,17 @@ def load_mdr1_mdck_er(
     >>> from skfp.datasets.biogen_adme import load_mdr1_mdck_er
     >>> dataset = load_mdr1_mdck_er()
     >>> dataset  # doctest: +SKIP
-    (['CNc1cc(Nc2cccn(-c3ccccn3)c2=O)nn2c(C(=O)N[C@@H]3C[C@@H]3F)cnc12', ..., 'O=C(Nc1nc2ccccc2[nH]1)c1ccc(-n2cccc2)cc1'], \
-    array([ 1.493, ..., -0.444]))
+    (['COCCCNc1nnc(-c2ccncc2)s1', ..., 'CCc1cnc(C)nc1-c1ccc(-c2cc[nH]n2)cc1'], \
+    array([-0.184, ..., -0.07]))
     """
     df = fetch_dataset(
         data_dir,
-        dataset_name="Biogen_ADME_MDR1-MDCK_ER",
+        dataset_name="Biogen_ADME_MDR1-MDCK_ER_v2",
         filename="mdr1_mdck_er.csv",
         verbose=verbose,
         force_update=force_update,
     )
-    return (
-        df
-        if as_frame
-        else get_mol_strings_and_labels(df, non_target_columns="Internal ID")
-    )
+    return df if as_frame else get_mol_strings_and_labels(df)
 
 
 @validate_params(
@@ -196,13 +188,13 @@ def load_solubility(
     The task is to predict the log10 of aqueous solubility at pH 6.8
     (in ug/mL) of molecules [1]_.
 
-    ==================   ==============
-    Tasks                             1
-    Task type                regression
-    Total samples                  2173
-    Recommended split              time
-    Recommended metric              MAE
-    ==================   ==============
+    ==================   =================
+    Tasks                                1
+    Task type                   regression
+    Total samples                     2172
+    Recommended split    predefined random
+    Recommended metric                 MAE
+    ==================   =================
 
     Parameters
     ----------
@@ -242,21 +234,17 @@ def load_solubility(
     >>> from skfp.datasets.biogen_adme import load_solubility
     >>> dataset = load_solubility()
     >>> dataset  # doctest: +SKIP
-    (['CNc1cc(Nc2cccn(-c3ccccn3)c2=O)nn2c(C(=O)N[C@@H]3C[C@@H]3F)cnc12', ..., 'CN1CC(=O)N(CCOc2ccccc2)C1=O'], \
-    array([0.09 , ..., 1.363]))
+    (['O=C(c1cccc2ccccc12)N1CCCC(C(=O)N2CCc3ccccc3C2)C1', ..., 'Cc1ccc2[nH]c(C3CN(C(=O)Cc4cccc5ccccc45)C3)nc2c1'], \
+    array([1.751, ..., -0.523]))
     """
     df = fetch_dataset(
         data_dir,
-        dataset_name="Biogen_ADME_Solubility",
+        dataset_name="Biogen_ADME_Solubility_v2",
         filename="solubility.csv",
         verbose=verbose,
         force_update=force_update,
     )
-    return (
-        df
-        if as_frame
-        else get_mol_strings_and_labels(df, non_target_columns="Internal ID")
-    )
+    return df if as_frame else get_mol_strings_and_labels(df)
 
 
 @validate_params(
@@ -280,13 +268,17 @@ def load_hppb(
     The task is to predict the log10 of human plasma protein binding
     (% unbound) of molecules [1]_.
 
-    ==================   ==============
-    Tasks                             1
-    Task type                regression
-    Total samples                   194
-    Recommended split              time
-    Recommended metric              MAE
-    ==================   ==============
+    Note that this dataset is not limited to the Biogen public set of 3521 compounds.
+    To increase chemical diversity, the authors merged in ChEMBL compounds with
+    published experimental values.
+
+    ==================   =================
+    Tasks                                1
+    Task type                   regression
+    Total samples                     1794
+    Recommended split    predefined random
+    Recommended metric                 MAE
+    ==================   =================
 
     Parameters
     ----------
@@ -326,21 +318,17 @@ def load_hppb(
     >>> from skfp.datasets.biogen_adme import load_hppb
     >>> dataset = load_hppb()
     >>> dataset  # doctest: +SKIP
-    (['CNc1cc(Nc2cccn(-c3ccccn3)c2=O)nn2c(C(=O)N[C@@H]3C[C@@H]3F)cnc12', ..., 'c1sc(NCC2CCCO2)nc1C12CC3CC(CC(C3)C1)C2'], \
-    array([ 0.991, ..., -1.097]))
+    (['Cc1nn(-c2ccc(F)cc2)c(NS(=O)(=O)c2ccc(C#N)cc2)c1C(=O)N[C@@H](C)C(C)(C)C', ..., 'CC(C)(O)c1ccc(Nc2nc3cc(C#N)ccc3[nH]2)cc1'], \
+    array([0.64, ..., 0.857]))
     """
     df = fetch_dataset(
         data_dir,
-        dataset_name="Biogen_ADME_hPPB",
+        dataset_name="Biogen_ADME_hPPB_v2",
         filename="hppb.csv",
         verbose=verbose,
         force_update=force_update,
     )
-    return (
-        df
-        if as_frame
-        else get_mol_strings_and_labels(df, non_target_columns="Internal ID")
-    )
+    return df if as_frame else get_mol_strings_and_labels(df)
 
 
 @validate_params(
@@ -364,13 +352,17 @@ def load_rppb(
     The task is to predict the log10 of rat plasma protein binding
     (% unbound) of molecules [1]_.
 
-    ==================   ==============
-    Tasks                             1
-    Task type                regression
-    Total samples                   168
-    Recommended split              time
-    Recommended metric              MAE
-    ==================   ==============
+    Note that this dataset is not limited to the Biogen public set of 3521 compounds.
+    To increase chemical diversity, the authors merged in ChEMBL compounds with
+    published experimental values.
+
+    ==================   =================
+    Tasks                                1
+    Task type                   regression
+    Total samples                      875
+    Recommended split    predefined random
+    Recommended metric                 MAE
+    ==================   =================
 
     Parameters
     ----------
@@ -410,21 +402,17 @@ def load_rppb(
     >>> from skfp.datasets.biogen_adme import load_rppb
     >>> dataset = load_rppb()
     >>> dataset  # doctest: +SKIP
-    (['CNc1cc(Nc2cccn(-c3ccccn3)c2=O)nn2c(C(=O)N[C@@H]3C[C@@H]3F)cnc12', ..., 'CC(C)[C@@](C)(O)[C@@H]1CN(c2nc(-c3n[nH]c4ncccc34)c(F)cc2Cl)CCN1'], \
-    array([0.519, ..., 0.622]))
+    (['CC(C)[C@@](C)(O)[C@@H]1CN(c2nc(-c3[nH]nc4ncccc34)c(F)cc2Cl)CCN1', ..., 'CCC[C@H](c1ccc(C(=O)O)c(Oc2cccc(Cl)c2)c1)N1CCC[C@H](n2cc(C)c(=O)[nH]c2=O)C1'], \
+    array([0.622, ..., 0.204]))
     """
     df = fetch_dataset(
         data_dir,
-        dataset_name="Biogen_ADME_rPPB",
+        dataset_name="Biogen_ADME_rPPB_v2",
         filename="rppb.csv",
         verbose=verbose,
         force_update=force_update,
     )
-    return (
-        df
-        if as_frame
-        else get_mol_strings_and_labels(df, non_target_columns="Internal ID")
-    )
+    return df if as_frame else get_mol_strings_and_labels(df)
 
 
 @validate_params(
@@ -448,13 +436,13 @@ def load_rlm_clint(
     The task is to predict the log10 of rat liver microsomal intrinsic
     clearance (RLM CLint, in mL/min/kg) of molecules [1]_.
 
-    ==================   ==============
-    Tasks                             1
-    Task type                regression
-    Total samples                  3054
-    Recommended split              time
-    Recommended metric              MAE
-    ==================   ==============
+    ==================   =================
+    Tasks                                1
+    Task type                   regression
+    Total samples                     3053
+    Recommended split    predefined random
+    Recommended metric                 MAE
+    ==================   =================
 
     Parameters
     ----------
@@ -494,18 +482,14 @@ def load_rlm_clint(
     >>> from skfp.datasets.biogen_adme import load_rlm_clint
     >>> dataset = load_rlm_clint()
     >>> dataset  # doctest: +SKIP
-    (['CNc1cc(Nc2cccn(-c3ccccn3)c2=O)nn2c(C(=O)N[C@@H]3C[C@@H]3F)cnc12', ..., 'C[C@@H](CN1CCC(n2c(=O)[nH]c3cc(Br)ccc32)CC1)NC(=O)[C@@H]1C[C@H]1c1ccccc1'], \
-    array([1.392, ..., 2.759]))
+    (['Cc1nc(C2CCNCC2)cc(N(C)C)n1', ..., 'CC(=O)N1CCC(Nc2ncnc3cc(-c4ccc(Br)cc4)sc23)CC1'], \
+    array([1.028, ..., 1.636]))
     """
     df = fetch_dataset(
         data_dir,
-        dataset_name="Biogen_ADME_RLM_CLint",
+        dataset_name="Biogen_ADME_RLM_CLint_v2",
         filename="rlm_clint.csv",
         verbose=verbose,
         force_update=force_update,
     )
-    return (
-        df
-        if as_frame
-        else get_mol_strings_and_labels(df, non_target_columns="Internal ID")
-    )
+    return df if as_frame else get_mol_strings_and_labels(df)

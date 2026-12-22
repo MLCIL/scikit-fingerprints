@@ -351,7 +351,7 @@ def load_tdc_dataset(
     {
         "dataset_name": [StrOptions(set(TDC_DATASET_NAMES))],
         "data_dir": [None, str, os.PathLike],
-        "as_frame": ["boolean"],
+        "as_dict": ["boolean"],
         "verbose": ["boolean"],
         "force_update": ["boolean"],
     },
