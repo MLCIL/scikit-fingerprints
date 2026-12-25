@@ -1,6 +1,8 @@
 import numpy as np
 import pytest
-from numpy.testing import assert_equal
+from numpy.testing import assert_allclose, assert_equal
+from rdkit.Chem import AddHs, MolFromSmiles
+from rdkit.Chem.PropertyMol import PropertyMol
 
 from skfp.fingerprints import ElectroShapeFingerprint
 from skfp.preprocessing import ConformerGenerator, MolFromSmilesTransformer
@@ -100,3 +102,43 @@ def test_electroshape_feature_names():
     assert_equal(
         feature_names[-1], "centroid_lowest_partial_charge_skewness_cubic_root"
     )
+
+
+def test_electroshape_missing_conformers_error_modes(mols_conformers_3_plus_atoms):
+    good = mols_conformers_3_plus_atoms[0]
+    no_conf = AddHs(MolFromSmiles("CCO"))
+    failed_emb = PropertyMol(AddHs(MolFromSmiles("CCO")))
+    failed_emb.SetIntProp("conf_id", -1)
+    bad_conf_id = PropertyMol(good)
+    bad_conf_id.SetIntProp("conf_id", 99)
+
+    batch = [good, failed_emb, no_conf, bad_conf_id]
+    y = np.array([10, 20, 30, 40])
+
+    expected_good = ElectroShapeFingerprint().transform([good])[0]
+
+    with pytest.raises(TypeError, match="at least one conformation"):
+        ElectroShapeFingerprint(errors="raise").transform([good, failed_emb])
+
+    for mode in ("NaN", "ignore"):
+        with pytest.raises(TypeError, match="RDKit Mol objects"):
+            ElectroShapeFingerprint(errors=mode).transform(["CCO"])
+
+    X_nan, y_nan = ElectroShapeFingerprint(errors="NaN").transform_x_y(batch, y)
+    assert_equal(X_nan.shape, (4, 15))
+    assert_allclose(X_nan[0], expected_good)
+    assert np.all(np.isnan(X_nan[1:]))
+    assert_equal(y_nan, y)
+
+    X_ign, y_ign = ElectroShapeFingerprint(errors="ignore", n_jobs=-1).transform_x_y(
+        batch, y
+    )
+    assert_equal(X_ign.shape, (1, 15))
+    assert_allclose(X_ign[0], expected_good)
+    assert_equal(y_ign, np.array([10]))
+
+    X_empty, y_empty = ElectroShapeFingerprint(errors="ignore").transform_x_y(
+        [failed_emb, no_conf], np.array([1, 2])
+    )
+    assert_equal(X_empty.shape, (0, 15))
+    assert_equal(y_empty.shape, (0,))

@@ -11,7 +11,7 @@ from sklearn.utils._param_validation import Interval, StrOptions
 
 from skfp.bases import BaseFingerprintTransformer
 from skfp.descriptors.charge import atomic_partial_charges
-from skfp.utils import get_conf_id, require_mols_with_conformations
+from skfp.utils import get_conf_id, require_mols, require_mols_with_conformations
 
 
 class ElectroShapeFingerprint(BaseFingerprintTransformer):
@@ -58,11 +58,12 @@ class ElectroShapeFingerprint(BaseFingerprintTransformer):
         fill all problematic charges.
 
     errors : {"raise", "NaN", "ignore"}, default="raise"
-        How to handle errors during fingerprint calculation. ``"raise"`` immediately
-        raises any errors. ``"NaN"`` returns NaN values for molecules which resulted in
-        errors. ``"ignore"`` suppresses errors and does not return anything for
-        molecules with errors. This potentially results in fewer output vectors than
-        input molecules, and should be used with caution.
+        How to handle errors during fingerprint calculation, including molecules without
+        a valid conformer. ``"raise"`` immediately raises any errors (including
+        ``TypeError`` for molecules without conformers). ``"NaN"`` returns NaN values
+        for molecules which resulted in errors. ``"ignore"`` suppresses errors and does
+        not return anything for molecules with errors. This potentially results in fewer
+        output vectors than input molecules, and should be used with caution.
 
     n_jobs : int, default=None
         The number of jobs to run in parallel. :meth:`transform` is parallelized
@@ -250,17 +251,20 @@ class ElectroShapeFingerprint(BaseFingerprintTransformer):
         return X, y
 
     def _calculate_fingerprint(self, X: Sequence[Mol]) -> np.ndarray | csr_array:
-        mols = require_mols_with_conformations(X)
-
         if self.errors == "raise":
+            mols = require_mols_with_conformations(X)
             fps = [self._get_fp(mol) for mol in mols]
         else:  # self.errors in {"NaN", "ignore"}
+            require_mols(X)
             fps = []
             for mol in X:
-                try:
-                    fp = self._get_fp(mol)
-                except ValueError:
+                if mol.GetNumConformers() == 0:
                     fp = np.full(self.n_features_out, np.nan)
+                else:
+                    try:
+                        fp = self._get_fp(mol)
+                    except ValueError:
+                        fp = np.full(self.n_features_out, np.nan)
                 fps.append(fp)
 
         return np.array(fps)

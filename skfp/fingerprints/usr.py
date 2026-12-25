@@ -7,7 +7,7 @@ from scipy.sparse import csr_array
 from sklearn.utils._param_validation import StrOptions
 
 from skfp.bases import BaseFingerprintTransformer
-from skfp.utils import get_conf_id, require_mols_with_conformations
+from skfp.utils import get_conf_id, require_mols, require_mols_with_conformations
 
 
 class USRFingerprint(BaseFingerprintTransformer):
@@ -36,11 +36,12 @@ class USRFingerprint(BaseFingerprintTransformer):
     Parameters
     ----------
     errors : {"raise", "NaN", "ignore"}, default="raise"
-        How to handle errors during fingerprint calculation. ``"raise"`` immediately
-        raises any errors. ``"NaN"`` returns NaN values for molecules which resulted in
-        errors. ``"ignore"`` suppresses errors and does not return anything for
-        molecules with errors. This potentially results in fewer output vectors than
-        input molecules, and should be used with caution.
+        How to handle errors during fingerprint calculation, including molecules without
+        a valid conformer. ``"raise"`` immediately raises any errors (including
+        ``TypeError`` for molecules without conformers). ``"NaN"`` returns NaN values
+        for molecules which resulted in errors. ``"ignore"`` suppresses errors and does
+        not return anything for molecules with errors. This potentially results in fewer
+        output vectors than input molecules, and should be used with caution.
 
     n_jobs : int, default=None
         The number of jobs to run in parallel. :meth:`transform` is parallelized
@@ -225,17 +226,20 @@ class USRFingerprint(BaseFingerprintTransformer):
     def _calculate_fingerprint(self, X: Sequence[Mol]) -> np.ndarray | csr_array:
         from rdkit.Chem.rdMolDescriptors import GetUSR
 
-        X = require_mols_with_conformations(X)
-
         if self.errors == "raise":
+            X = require_mols_with_conformations(X)
             fps = [GetUSR(mol, confId=get_conf_id(mol)) for mol in X]
         else:  # self.errors in {"NaN", "ignore"}
+            require_mols(X)
             fps = []
             for mol in X:
-                try:
-                    fp = GetUSR(mol, confId=get_conf_id(mol))
-                except ValueError:
+                if mol.GetNumConformers() == 0:
                     fp = np.full(self.n_features_out, np.nan)
+                else:
+                    try:
+                        fp = GetUSR(mol, confId=get_conf_id(mol))
+                    except ValueError:
+                        fp = np.full(self.n_features_out, np.nan)
                 fps.append(fp)
 
         return np.array(fps)
