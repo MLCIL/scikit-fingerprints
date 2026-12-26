@@ -202,7 +202,9 @@ def test_mordred_community_other_import_error(monkeypatch):
 
 
 def test_mordred_pickle_keeps_params():
-    mordred_fp = MordredFingerprint(timeout=5.0, max_ring_system_rank=10)
+    mordred_fp = MordredFingerprint(
+        timeout=5.0, max_ring_system_rank=10, max_cyclomatic_rank=10
+    )
     unpickled_fp = pickle.loads(pickle.dumps(mordred_fp))
 
     assert unpickled_fp.get_params() == mordred_fp.get_params()
@@ -212,7 +214,12 @@ def test_mordred_unpickles_old_objects_with_mordredcommunity():
     # objects pickled before the optimized implementation existed have none of its
     # parameters, and computed descriptors with mordredcommunity
     old_fp = MordredFingerprint()
-    for name in ["implementation", "timeout", "max_ring_system_rank"]:
+    for name in [
+        "implementation",
+        "timeout",
+        "max_ring_system_rank",
+        "max_cyclomatic_rank",
+    ]:
         delattr(old_fp, name)
 
     unpickled_fp = pickle.loads(pickle.dumps(old_fp))

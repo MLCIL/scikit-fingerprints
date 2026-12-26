@@ -176,6 +176,7 @@ def compute(
     use_3D: bool,
     timeout: float = DEFAULT_TIMEOUT,
     max_ring_system_rank: int = detour_matrix.DEFAULT_MAX_RING_SYSTEM_RANK,
+    max_cyclomatic_rank: int = molecular_id.DEFAULT_MAX_CYCLOMATIC_RANK,
 ) -> np.ndarray:
     n_features = len(ALL_FEATURE_NAMES) if use_3D else len(FEATURE_NAMES_2D)
     result = np.full(n_features, np.nan, dtype=np.float32)
@@ -303,7 +304,9 @@ def compute(
         molecular_distance_edge: molecular_distance_edge.calc(
             props_regular, distance_matrix_regular
         ),
-        molecular_id: molecular_id.calc(props_regular, n_frags, timeout),
+        molecular_id: molecular_id.calc(
+            props_regular, n_frags, timeout, max_cyclomatic_rank
+        ),
         information_content: information_content.calc(
             props_hydrogens, kekulized_bond_types_hydrogens
         ),

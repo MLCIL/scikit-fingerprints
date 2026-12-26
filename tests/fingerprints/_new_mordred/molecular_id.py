@@ -26,6 +26,12 @@ See skfp/fingerprints/data/mordred-community_bsd_license.txt for the license tex
 with open(Path(__file__).parent / "references" / "molecular_id.json") as f:
     _REFERENCE = json.load(f)
 
+# fullerene C60: 60 atoms joined by 90 bonds, so 31 independent cycles
+_C60_SMILES = (
+    "c12c3c4c5c1c1c6c7c2c2c8c3c3c9c4c4c%10c5c5c1c1c6c6c%11c7c2c2c7c8c3c3c8c9c4c4c9"
+    "c%10c5c5c1c1c6c6c%11c2c2c7c3c3c8c4c4c9c5c1c1c6c2c3c41"
+)
+
 
 def _calc(mol: Mol) -> dict[str, float]:
     values = calc(AtomicProperties(mol), len(GetMolFrags(mol)))
@@ -97,3 +103,26 @@ def test_disconnected_molecule_is_nan():
 
     assert len(values) == len(FEATURE_NAMES)
     assert all(np.isnan(value) for value in values.values())
+
+
+def test_too_many_cycles_is_nan():
+    # fullerene C60 holds 31 independent cycles, past the default limit of 23, so
+    # the path sum is given up on rather than run until the timeout
+    with pytest.warns(UserWarning, match="31 independent cycles"):
+        values = _calc_from_smiles(_C60_SMILES)
+
+    assert len(values) == len(FEATURE_NAMES)
+    assert all(np.isnan(value) for value in values.values())
+
+
+def test_cycle_count_equal_to_the_limit_is_computed():
+    # the limit is the highest rank still searched, so naphthalene's two cycles are
+    # computed at a limit of two and given up on at a limit of one
+    props = AtomicProperties(preprocess_mol(MolFromSmiles("c1ccc2ccccc2c1")))
+
+    at_limit = calc(props, 1, max_cyclomatic_rank=2)
+    assert np.all(np.isfinite(at_limit))
+
+    with pytest.warns(UserWarning, match="2 independent cycles"):
+        past_limit = calc(props, 1, max_cyclomatic_rank=1)
+    assert np.all(np.isnan(past_limit))
