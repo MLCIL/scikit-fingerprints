@@ -272,6 +272,24 @@ def test_mordred_3D_uses_the_conf_id_conformer():
     assert not np.allclose(X, X_first, rtol=1e-5, equal_nan=True)
 
 
+@pytest.mark.parametrize("mol", ["", Mol()])
+def test_mordred_empty_molecule_is_nan(mol):
+    X = MordredFingerprint().transform([mol])
+
+    assert X.shape == (1, 1613)
+    assert np.isnan(X).all()
+
+
+def test_mordred_3D_empty_molecule_is_nan():
+    mol = Mol()
+    mol.AddConformer(Conformer(0), assignId=True)
+
+    X = MordredFingerprint(use_3D=True).transform([mol])
+
+    assert X.shape == (1, 1826)
+    assert np.isnan(X).all()
+
+
 def _embedded(smiles: str) -> Mol:
     mol = preprocess_mol(MolFromSmiles(smiles), explicit_hydrogens=True)
     mol.SetIntProp("conf_id", EmbedMolecule(mol, randomSeed=0))

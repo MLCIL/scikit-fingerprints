@@ -181,6 +181,10 @@ def compute(
     n_features = len(ALL_FEATURE_NAMES) if use_3D else len(FEATURE_NAMES_2D)
     result = np.full(n_features, np.nan, dtype=np.float32)
 
+    # no descriptor is defined for a molecule without atoms, and many fail on one
+    if mol.GetNumAtoms() == 0:
+        return result
+
     # dependencies
     n_frags = len(GetMolFrags(mol))
 
