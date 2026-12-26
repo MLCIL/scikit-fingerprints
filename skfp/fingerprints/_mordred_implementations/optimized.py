@@ -13,10 +13,17 @@ class OptimizedMordredImplementation(BaseMordredImplementation):
     Optimized Mordred descriptors, built from scratch.
     """
 
-    def __init__(self, use_3D: bool, timeout: float, max_ring_system_rank: int):
+    def __init__(
+        self,
+        use_3D: bool,
+        timeout: float,
+        max_ring_system_rank: int,
+        max_cyclomatic_rank: int,
+    ):
         self.use_3D = use_3D
         self.timeout = timeout
         self.max_ring_system_rank = max_ring_system_rank
+        self.max_cyclomatic_rank = max_cyclomatic_rank
 
     def get_feature_names(self) -> np.ndarray:
         return calculator.get_feature_names(self.use_3D)
@@ -28,6 +35,7 @@ class OptimizedMordredImplementation(BaseMordredImplementation):
                 use_3D=self.use_3D,
                 timeout=self.timeout,
                 max_ring_system_rank=self.max_ring_system_rank,
+                max_cyclomatic_rank=self.max_cyclomatic_rank,
             )
             for mol in mols
         ]

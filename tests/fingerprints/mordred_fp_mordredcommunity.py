@@ -143,3 +143,11 @@ def test_mordred_community_warns_about_max_ring_system_rank():
     )
     with pytest.warns(UserWarning, match="max_ring_system_rank is only used"):
         mordred_fp.transform(["CCO"])
+
+
+def test_mordred_community_warns_about_max_cyclomatic_rank():
+    mordred_fp = MordredFingerprint(
+        implementation="mordredcommunity", max_cyclomatic_rank=30
+    )
+    with pytest.warns(UserWarning, match="max_cyclomatic_rank is only used"):
+        mordred_fp.transform(["CCO"])

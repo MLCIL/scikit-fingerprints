@@ -15,6 +15,9 @@ from skfp.fingerprints._mordred_implementations.optimized import (
 from skfp.fingerprints._new_mordred.descriptors.detour_matrix import (
     DEFAULT_MAX_RING_SYSTEM_RANK,
 )
+from skfp.fingerprints._new_mordred.descriptors.molecular_id import (
+    DEFAULT_MAX_CYCLOMATIC_RANK,
+)
 from skfp.fingerprints._new_mordred.utils.descriptor_evaluation import DEFAULT_TIMEOUT
 from skfp.utils import ensure_mols, require_mols_with_conformations
 
@@ -63,6 +66,14 @@ class MordredFingerprint(BaseFingerprintTransformer):
         their computation time grows exponentially with it. Increase it to compute them
         for highly fused molecules, at the cost of much longer computation, limited by
         ``timeout``. Only used with ``implementation="optimized"``.
+
+    max_cyclomatic_rank : int, default=23
+        Maximal number of independent cycles of the whole molecule, for which the
+        molecular ID descriptors are computed. They are NaN for molecules holding
+        more, since the sum runs over every simple path and its cost grows with the
+        number of cycles. Increase it to compute them for highly fused molecules, at
+        the cost of much longer computation, limited by ``timeout``. Only used with
+        ``implementation="optimized"``.
 
     sparse : bool, default=False
         Whether to return dense NumPy array, or sparse SciPy CSR array.
@@ -130,6 +141,7 @@ class MordredFingerprint(BaseFingerprintTransformer):
         "implementation": [StrOptions({"optimized", "mordredcommunity"})],
         "timeout": [Interval(Real, 0, None, closed="neither")],
         "max_ring_system_rank": [Interval(Integral, 0, None, closed="left")],
+        "max_cyclomatic_rank": [Interval(Integral, 0, None, closed="left")],
     }
 
     def __init__(
@@ -138,6 +150,7 @@ class MordredFingerprint(BaseFingerprintTransformer):
         implementation: str = "optimized",
         timeout: float = DEFAULT_TIMEOUT,
         max_ring_system_rank: int = DEFAULT_MAX_RING_SYSTEM_RANK,
+        max_cyclomatic_rank: int = DEFAULT_MAX_CYCLOMATIC_RANK,
         sparse: bool = False,
         n_jobs: int | None = None,
         batch_size: int | None = None,
@@ -156,6 +169,7 @@ class MordredFingerprint(BaseFingerprintTransformer):
         self.implementation = implementation
         self.timeout = timeout
         self.max_ring_system_rank = max_ring_system_rank
+        self.max_cyclomatic_rank = max_cyclomatic_rank
 
     def __setstate__(self, state: dict) -> None:
         """
@@ -166,6 +180,7 @@ class MordredFingerprint(BaseFingerprintTransformer):
         state.setdefault("implementation", "mordredcommunity")
         state.setdefault("timeout", DEFAULT_TIMEOUT)
         state.setdefault("max_ring_system_rank", DEFAULT_MAX_RING_SYSTEM_RANK)
+        state.setdefault("max_cyclomatic_rank", DEFAULT_MAX_CYCLOMATIC_RANK)
         super().__setstate__(state)
 
     def _validate_params(self) -> None:
@@ -173,14 +188,17 @@ class MordredFingerprint(BaseFingerprintTransformer):
         # built once, in the main process, and shared by all batches; this also makes
         # a missing mordredcommunity fail before joblib splits the molecules
         self._implementation = self._get_implementation()
-        if (
-            self.implementation == "mordredcommunity"
-            and self.max_ring_system_rank != DEFAULT_MAX_RING_SYSTEM_RANK
-        ):
-            warnings.warn(
-                "max_ring_system_rank is only used with implementation='optimized', "
-                "ignoring it for implementation='mordredcommunity'"
-            )
+        if self.implementation == "mordredcommunity":
+            defaults = {
+                "max_ring_system_rank": DEFAULT_MAX_RING_SYSTEM_RANK,
+                "max_cyclomatic_rank": DEFAULT_MAX_CYCLOMATIC_RANK,
+            }
+            for name, default in defaults.items():
+                if getattr(self, name) != default:
+                    warnings.warn(
+                        f"{name} is only used with implementation='optimized', "
+                        "ignoring it for implementation='mordredcommunity'"
+                    )
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:  # noqa: ARG002
         """
@@ -237,6 +255,7 @@ class MordredFingerprint(BaseFingerprintTransformer):
                 use_3D=self.use_3D,
                 timeout=self.timeout,
                 max_ring_system_rank=self.max_ring_system_rank,
+                max_cyclomatic_rank=self.max_cyclomatic_rank,
             )
 
         if self.implementation == "mordredcommunity":
