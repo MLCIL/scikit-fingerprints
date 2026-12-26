@@ -2,6 +2,7 @@ import io
 import pickle
 import subprocess
 import sys
+import warnings
 
 import numpy as np
 import pytest
@@ -296,6 +297,13 @@ def test_mordred_3D_rejects_a_conf_id_without_conformer():
 
     with pytest.raises(ValueError, match="conf_id 5 names none of the conformers"):
         MordredFingerprint(use_3D=True).transform([mol])
+
+
+@pytest.mark.parametrize("smiles", ["C", "[Ar]"])
+def test_mordred_molecule_without_bonds_does_not_warn(smiles):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        MordredFingerprint().transform([smiles])
 
 
 def _embedded(smiles: str) -> Mol:
