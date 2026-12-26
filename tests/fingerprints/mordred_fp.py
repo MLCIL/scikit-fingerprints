@@ -306,6 +306,16 @@ def test_mordred_molecule_without_bonds_does_not_warn(smiles):
         MordredFingerprint().transform([smiles])
 
 
+def test_mordred_set_params_updates_n_features_out():
+    mordred_fp = MordredFingerprint()
+
+    mordred_fp.set_params(use_3D=True)
+    assert mordred_fp.n_features_out == 1826
+
+    mordred_fp.set_params(use_3D=False)
+    assert mordred_fp.n_features_out == 1613
+
+
 def _embedded(smiles: str) -> Mol:
     mol = preprocess_mol(MolFromSmiles(smiles), explicit_hydrogens=True)
     mol.SetIntProp("conf_id", EmbedMolecule(mol, randomSeed=0))
