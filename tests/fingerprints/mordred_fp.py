@@ -290,6 +290,14 @@ def test_mordred_3D_empty_molecule_is_nan():
     assert np.isnan(X).all()
 
 
+def test_mordred_3D_rejects_a_conf_id_without_conformer():
+    mol = _embedded("CCO")
+    mol.SetIntProp("conf_id", 5)
+
+    with pytest.raises(ValueError, match="conf_id 5 names none of the conformers"):
+        MordredFingerprint(use_3D=True).transform([mol])
+
+
 def _embedded(smiles: str) -> Mol:
     mol = preprocess_mol(MolFromSmiles(smiles), explicit_hydrogens=True)
     mol.SetIntProp("conf_id", EmbedMolecule(mol, randomSeed=0))

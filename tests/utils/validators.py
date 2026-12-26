@@ -106,6 +106,31 @@ def test_get_conf_id_defaults_to_first_conformer():
     assert get_conf_id(mol) == mol.GetConformer().GetId()
 
 
+def test_get_conf_id_without_such_conformer():
+    from rdkit.Chem import AddHs
+    from rdkit.Chem.AllChem import EmbedMolecule
+
+    mol = AddHs(MolFromSmiles("CCO"))
+    EmbedMolecule(mol, randomSeed=0)
+    mol.SetIntProp("conf_id", 5)
+
+    with pytest.raises(ValueError, match=r"conf_id 5 names none .* ids are \[0\]"):
+        get_conf_id(mol)
+
+
+def test_get_conf_id_keeps_the_default_conformer_id():
+    # ConformerGenerator(errors="ignore") sets -1 when embedding fails, and RDKit
+    # reads it as the default conformer
+    from rdkit.Chem import AddHs
+    from rdkit.Chem.AllChem import EmbedMolecule
+
+    mol = AddHs(MolFromSmiles("CCO"))
+    EmbedMolecule(mol, randomSeed=0)
+    mol.SetIntProp("conf_id", -1)
+
+    assert get_conf_id(mol) == -1
+
+
 @pytest.mark.parametrize(
     "min_atoms, only_explicit, expected_message",
     [

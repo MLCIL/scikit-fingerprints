@@ -102,11 +102,22 @@ def get_conf_id(mol: Mol) -> int:
     the ID of the first available conformer, which RDKit sets automatically.
 
     Assumes that at least one conformation is available. Ensure this by calling
-    require_mols_with_conformations().
+    require_mols_with_conformations(). Raises ValueError if ``"conf_id"`` names none
+    of the conformers.
     """
-    if mol.HasProp("conf_id"):
-        return mol.GetIntProp("conf_id")
-    return mol.GetConformer().GetId()
+    if not mol.HasProp("conf_id"):
+        return mol.GetConformer().GetId()
+
+    conf_id = mol.GetIntProp("conf_id")
+    conf_ids = [conf.GetId() for conf in mol.GetConformers()]
+    # -1 asks RDKit for the default conformer, and is what ConformerGenerator sets
+    # when embedding fails
+    if conf_id != -1 and conf_id not in conf_ids:
+        raise ValueError(
+            f"conf_id {conf_id} names none of the conformers of {MolToSmiles(mol)}, "
+            f"whose ids are {conf_ids}"
+        )
+    return conf_id
 
 
 def require_strings(X: Sequence[Any]) -> None:
