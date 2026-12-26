@@ -142,7 +142,7 @@ def randomized_scaffold_train_test_split(
     )
 
     scaffold_sets = _create_scaffold_sets(data, use_csk)
-    rng = np.random.default_rng(check_random_state(random_state))
+    rng = np.random.default_rng(check_random_state(random_state)._bit_generator)
     rng.shuffle(scaffold_sets)
 
     train_idxs: list[int] = []
@@ -312,7 +312,7 @@ def randomized_scaffold_train_valid_test_split(
     )
 
     scaffold_sets = _create_scaffold_sets(data, use_csk)
-    rng = np.random.default_rng(check_random_state(random_state))
+    rng = np.random.default_rng(check_random_state(random_state)._bit_generator)
     rng.shuffle(scaffold_sets)
 
     train_idxs: list[int] = []
