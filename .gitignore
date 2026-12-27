@@ -6,6 +6,9 @@
 .DS_Store
 .vscode
 
+*.tsv
+*.gz
+*.zip
 *.png
 *.svg
 *.pdf
@@ -24,13 +27,6 @@ docs/examples/
 .tmp_coverage_files/
 tests/preprocessing/input_output/data/mol_out.sdf
 
-.python-version
-
-.DS_Store
-.vscode
-
-*.tsv
-*.gz
-*.zip
-
 !skfp/fingerprints/data/magpie_elemental_properties.csv
+
+tmp*.py
