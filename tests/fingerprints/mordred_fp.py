@@ -203,7 +203,7 @@ def test_mordred_community_other_import_error(monkeypatch):
 
 def test_mordred_pickle_keeps_params():
     mordred_fp = MordredFingerprint(
-        timeout=5.0, max_ring_system_rank=10, max_cyclomatic_rank=10
+        timeout=5.0, max_ring_system_rank=10, max_num_cycles=10
     )
     unpickled_fp = pickle.loads(pickle.dumps(mordred_fp))
 
@@ -218,7 +218,7 @@ def test_mordred_unpickles_old_objects_with_mordredcommunity():
         "implementation",
         "timeout",
         "max_ring_system_rank",
-        "max_cyclomatic_rank",
+        "max_num_cycles",
     ]:
         delattr(old_fp, name)
 

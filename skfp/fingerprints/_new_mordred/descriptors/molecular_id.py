@@ -38,9 +38,9 @@ FEATURE_NAMES = [
     "AMID halogens",
 ]
 
-# the path sum grows about 1.3x per cycle, so the few molecules above this rank take
+# the path sum grows about 1.3x per cycle, so the few molecules with more cycles take
 # most of the computing time, and the detour matrix is NaN for nearly all of them
-DEFAULT_MAX_CYCLOMATIC_RANK = 23
+DEFAULT_MAX_NUM_CYCLES = 23
 
 # a path stops being extended once the product of its edge weights reaches this
 # limit, as anything longer would contribute less than Mordred's 1e-10 epsilon;
@@ -56,7 +56,7 @@ def calc(
     props_regular: AtomicProperties,
     n_frags: int,
     timeout: float = DEFAULT_TIMEOUT,
-    max_cyclomatic_rank: int = DEFAULT_MAX_CYCLOMATIC_RANK,
+    max_num_cycles: int = DEFAULT_MAX_NUM_CYCLES,
 ) -> np.ndarray:
     """
     Molecular ID descriptors, sums of atomic IDs over a selected set of atoms.
@@ -69,13 +69,13 @@ def calc(
     those. They are summed over every simple path of the molecule, which takes
     exponential time, so the sum gets ``timeout`` seconds for the whole molecule
     and NaN is returned when it runs out, as it is for a molecule holding more
-    than ``max_cyclomatic_rank`` independent cycles.
+    than ``max_num_cycles`` independent cycles.
     """
     if n_frags != 1:
         return np.full(len(FEATURE_NAMES), np.nan, dtype=np.float32)
 
     try:
-        atom_ids = _atom_ids(props_regular, monotonic() + timeout, max_cyclomatic_rank)
+        atom_ids = _atom_ids(props_regular, monotonic() + timeout, max_num_cycles)
     except SearchTimeoutError as error:
         warn_search_given_up("molecular ID", props_regular.mol, error)
         return np.full(len(FEATURE_NAMES), np.nan, dtype=np.float32)
@@ -102,20 +102,20 @@ def calc(
 
 
 def _atom_ids(
-    props: AtomicProperties, deadline: float, max_cyclomatic_rank: int
+    props: AtomicProperties, deadline: float, max_num_cycles: int
 ) -> np.ndarray:
     """
     Atomic ID of every atom: one plus half the sum, over all simple paths
     starting at that atom, of the inverse square root of the product of the
     path's edge weights.
     """
-    # the search spans the whole molecule, so all of its cycles add to the cost;
-    # bonds - atoms + 1 counts them, as calc() has returned early if disconnected
-    rank = props.num_bonds - props.num_atoms + 1
-    if rank > max_cyclomatic_rank:
+    # a spanning tree of the molecule takes atoms - 1 bonds, and each remaining bond
+    # closes one more independent cycle; calc() has returned early if disconnected
+    num_cycles = props.num_bonds - props.num_atoms + 1
+    if num_cycles > max_num_cycles:
         raise SearchTimeoutError(
-            f"it holds {rank} independent cycles, past the max_cyclomatic_rank "
-            f"of {max_cyclomatic_rank}"
+            f"it holds {num_cycles} independent cycles, past the max_num_cycles "
+            f"of {max_num_cycles}"
         )
 
     # every neighbor paired with the bond weight, the product of the degrees of the

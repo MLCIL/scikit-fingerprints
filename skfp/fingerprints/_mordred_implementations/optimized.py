@@ -18,12 +18,12 @@ class OptimizedMordredImplementation(BaseMordredImplementation):
         use_3D: bool,
         timeout: float,
         max_ring_system_rank: int,
-        max_cyclomatic_rank: int,
+        max_num_cycles: int,
     ):
         self.use_3D = use_3D
         self.timeout = timeout
         self.max_ring_system_rank = max_ring_system_rank
-        self.max_cyclomatic_rank = max_cyclomatic_rank
+        self.max_num_cycles = max_num_cycles
 
     def get_feature_names(self) -> np.ndarray:
         return calculator.get_feature_names(self.use_3D)
@@ -35,7 +35,7 @@ class OptimizedMordredImplementation(BaseMordredImplementation):
                 use_3D=self.use_3D,
                 timeout=self.timeout,
                 max_ring_system_rank=self.max_ring_system_rank,
-                max_cyclomatic_rank=self.max_cyclomatic_rank,
+                max_num_cycles=self.max_num_cycles,
             )
             for mol in mols
         ]

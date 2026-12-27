@@ -116,13 +116,13 @@ def test_too_many_cycles_is_nan():
 
 
 def test_cycle_count_equal_to_the_limit_is_computed():
-    # the limit is the highest rank still searched, so naphthalene's two cycles are
+    # the limit is the most cycles still searched, so naphthalene's two cycles are
     # computed at a limit of two and given up on at a limit of one
     props = AtomicProperties(preprocess_mol(MolFromSmiles("c1ccc2ccccc2c1")))
 
-    at_limit = calc(props, 1, max_cyclomatic_rank=2)
+    at_limit = calc(props, 1, max_num_cycles=2)
     assert np.all(np.isfinite(at_limit))
 
     with pytest.warns(UserWarning, match="2 independent cycles"):
-        past_limit = calc(props, 1, max_cyclomatic_rank=1)
+        past_limit = calc(props, 1, max_num_cycles=1)
     assert np.all(np.isnan(past_limit))
