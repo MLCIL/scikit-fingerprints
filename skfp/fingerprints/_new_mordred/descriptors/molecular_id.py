@@ -38,6 +38,11 @@ FEATURE_NAMES = [
     "AMID halogens",
 ]
 
+# the path sum is skipped above this many independent cycles, a fast stand-in for the
+# timeout, as simple paths can grow exponentially with them; the limit passes every
+# MoleculeNet benchmark molecule (at most 21) and stops only large polycyclic ones
+DEFAULT_MAX_NUM_CYCLES = 23
+
 # a path stops being extended once the product of its edge weights reaches this
 # limit, as anything longer would contribute less than Mordred's 1e-10 epsilon;
 # Mordred spells the same number as int(1 / eps ** 2)
@@ -49,7 +54,10 @@ _IS_HALOGEN[sorted(HALOGEN_ATOMIC_NUMS)] = True
 
 
 def calc(
-    props_regular: AtomicProperties, n_frags: int, timeout: float = DEFAULT_TIMEOUT
+    props_regular: AtomicProperties,
+    n_frags: int,
+    timeout: float = DEFAULT_TIMEOUT,
+    max_num_cycles: int = DEFAULT_MAX_NUM_CYCLES,
 ) -> np.ndarray:
     """
     Molecular ID descriptors, sums of atomic IDs over a selected set of atoms.
@@ -61,13 +69,14 @@ def calc(
     Atomic IDs are undefined for disconnected molecules, so NaN is returned for
     those. They are summed over every simple path of the molecule, which takes
     exponential time, so the sum gets ``timeout`` seconds for the whole molecule
-    and NaN is returned when it runs out.
+    and NaN is returned when it runs out, or at once for a molecule holding more
+    than ``max_num_cycles`` independent cycles.
     """
     if n_frags != 1:
         return np.full(len(FEATURE_NAMES), np.nan, dtype=np.float32)
 
     try:
-        atom_ids = _atom_ids(props_regular, monotonic() + timeout)
+        atom_ids = _atom_ids(props_regular, monotonic() + timeout, max_num_cycles)
     except SearchTimeoutError as error:
         warn_search_given_up("molecular ID", props_regular.mol, error)
         return np.full(len(FEATURE_NAMES), np.nan, dtype=np.float32)
@@ -93,12 +102,24 @@ def calc(
     return np.column_stack([molecular_ids, averages]).ravel().astype(np.float32)
 
 
-def _atom_ids(props: AtomicProperties, deadline: float) -> np.ndarray:
+def _atom_ids(
+    props: AtomicProperties, deadline: float, max_num_cycles: int
+) -> np.ndarray:
     """
     Atomic ID of every atom: one plus half the sum, over all simple paths
     starting at that atom, of the inverse square root of the product of the
     path's edge weights.
     """
+    # cyclomatic number of a connected molecule: a spanning tree takes atoms - 1
+    # bonds, each remaining bond closes one cycle with it, and every cycle combines
+    # these, so this is exactly the number of independent cycles
+    num_cycles = props.num_bonds - props.num_atoms + 1
+    if num_cycles > max_num_cycles:
+        raise SearchTimeoutError(
+            f"it holds {num_cycles} independent cycles, past the max_num_cycles "
+            f"of {max_num_cycles}"
+        )
+
     # every neighbor paired with the bond weight, the product of the degrees of the
     # two bonded atoms
     degrees = props.degrees
