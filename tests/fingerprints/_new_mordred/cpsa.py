@@ -49,7 +49,8 @@ _FEATURE_NAMES = [
     pytest.param(
         name,
         marks=pytest.mark.xfail(
-            reason="area of a single atom; FreeSASA and mordred diverge",
+            reason="area of the most charged atom, often nearly buried, so a few test "
+            "points decide it",
             strict=False,
         ),
     )
