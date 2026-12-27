@@ -43,9 +43,7 @@ jobs:
       - name: Install pandoc (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: |
-          choco install pandoc -y --no-progress
-          "C:\Program Files\Pandoc" >> $env:GITHUB_PATH
+        run: choco install pandoc -y --no-progress
 
       # make sure cache directory exists at this stage, otherwise cache
       # will always be ignored
