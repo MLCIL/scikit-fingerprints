@@ -6,8 +6,9 @@ from skfp.fingerprints._new_mordred.utils.mol_preprocess import atoms_apply_func
 from skfp.fingerprints._new_mordred.utils.periodic_table import VAN_DER_WAALS_RADII
 
 # test points per atom: RDKit's default of 100 puts some CPSA values tens of percent
-# off Mordred's, and the agreement stops improving at about 2000
-_SHRAKE_RUPLEY_POINTS = 2000
+# off Mordred's, and 500 brings over 99% of them within 5%, where more points add
+# much computing time for little gain
+_SHRAKE_RUPLEY_POINTS = 500
 
 
 def solvent_accessible_surface_area(

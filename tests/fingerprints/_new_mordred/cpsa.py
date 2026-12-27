@@ -30,7 +30,7 @@ and stored at ./references/cpsa.json as expected[molecule][descriptor].
 
 Surface-area-dependent descriptors are compared with a relative tolerance: both
 Mordred and FreeSASA compute surface areas with Shrake-Rupley and Mordred's radii,
-but FreeSASA tests 100 points per atom, or 2000 from RDKit 2026.09.3 on, where
+but FreeSASA tests 100 points per atom, or 500 from RDKit 2026.09.3 on, where
 Mordred tests about 2,500. With 100 points, totals read a few percent low. RNCS and
 RPCS hinge on the area of a single atom, where the coarser mesh errs more, so they
 are marked xfail.
