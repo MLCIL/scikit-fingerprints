@@ -68,16 +68,16 @@ class MordredFingerprint(BaseFingerprintTransformer):
         ``timeout``. Only used with ``implementation="optimized"``.
 
     max_num_cycles : int, default=23
-        Maximal number of independent cycles of a molecule, for which the molecular
-        ID descriptors (``MID`` and ``AMID`` features) are computed. For a molecule
-        with B bonds and N atoms, this number is B - N + 1, the size of its smallest
-        set of smallest rings, whether the rings are fused or not, e.g. 1 for benzene
-        and 2 for naphthalene. Molecular ID sums over every simple path of the
-        molecule, and that sum costs about 1.3x more with each cycle, so it takes
-        tens of seconds for molecules above this limit. For those, the molecular ID
-        features are NaN and a warning is issued. Increase it to compute them for
-        molecules with many rings, at the cost of much longer computation, limited
-        by ``timeout``. Only used with ``implementation="optimized"``.
+        Maximal number of independent cycles of a molecule, i.e. its `cyclomatic
+        number <https://en.wikipedia.org/wiki/Cyclomatic_number>`_, for which the
+        molecular ID descriptors (``MID`` and ``AMID`` features) are computed. For B
+        bonds and N atoms it equals B - N + 1, and every ring counts, fused or not,
+        e.g. 1 for benzene and 2 for both naphthalene and biphenyl. Molecular ID sums
+        over every simple path, whose number can grow exponentially with the cycles,
+        so for molecules above this limit these features are NaN at once, with a
+        warning, instead of taking up to ``timeout``. Increase it to compute them for
+        molecules with many rings, at the cost of much longer computation, limited by
+        ``timeout``. Only used with ``implementation="optimized"``.
 
     sparse : bool, default=False
         Whether to return dense NumPy array, or sparse SciPy CSR array.

@@ -26,7 +26,8 @@ See skfp/fingerprints/data/mordred-community_bsd_license.txt for the license tex
 with open(Path(__file__).parent / "references" / "molecular_id.json") as f:
     _REFERENCE = json.load(f)
 
-# fullerene C60: 60 atoms joined by 90 bonds, so 31 independent cycles
+# fullerene C60: 60 atoms joined by 90 bonds, so 31 independent cycles, one fewer
+# than its 32 faces, as any face is the sum of the other 31
 _C60_SMILES = (
     "c12c3c4c5c1c1c6c7c2c2c8c3c3c9c4c4c%10c5c5c1c1c6c6c%11c7c2c2c7c8c3c3c8c9c4c4c9"
     "c%10c5c5c1c1c6c6c%11c2c2c7c3c3c8c4c4c9c5c1c1c6c2c3c41"
@@ -106,8 +107,8 @@ def test_disconnected_molecule_is_nan():
 
 
 def test_too_many_cycles_is_nan():
-    # fullerene C60 holds 31 independent cycles, past the default limit of 23, so
-    # the path sum is given up on rather than run until the timeout
+    # C60's 31 independent cycles are past the default limit of 23, so NaN is
+    # returned without searching its paths
     with pytest.warns(UserWarning, match="31 independent cycles"):
         values = _calc_from_smiles(_C60_SMILES)
 

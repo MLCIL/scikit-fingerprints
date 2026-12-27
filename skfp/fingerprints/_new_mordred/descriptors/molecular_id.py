@@ -38,8 +38,9 @@ FEATURE_NAMES = [
     "AMID halogens",
 ]
 
-# the path sum grows about 1.3x per cycle, so the few molecules with more cycles take
-# most of the computing time, and the detour matrix is NaN for nearly all of them
+# the path sum is skipped above this many independent cycles, a fast stand-in for the
+# timeout, as simple paths can grow exponentially with them; the limit passes every
+# MoleculeNet benchmark molecule (at most 21) and stops only large polycyclic ones
 DEFAULT_MAX_NUM_CYCLES = 23
 
 # a path stops being extended once the product of its edge weights reaches this
@@ -68,7 +69,7 @@ def calc(
     Atomic IDs are undefined for disconnected molecules, so NaN is returned for
     those. They are summed over every simple path of the molecule, which takes
     exponential time, so the sum gets ``timeout`` seconds for the whole molecule
-    and NaN is returned when it runs out, as it is for a molecule holding more
+    and NaN is returned when it runs out, or at once for a molecule holding more
     than ``max_num_cycles`` independent cycles.
     """
     if n_frags != 1:
@@ -109,8 +110,9 @@ def _atom_ids(
     starting at that atom, of the inverse square root of the product of the
     path's edge weights.
     """
-    # a spanning tree of the molecule takes atoms - 1 bonds, and each remaining bond
-    # closes one more independent cycle; calc() has returned early if disconnected
+    # cyclomatic number of a connected molecule: a spanning tree takes atoms - 1
+    # bonds, each remaining bond closes one cycle with it, and every cycle combines
+    # these, so this is exactly the number of independent cycles
     num_cycles = props.num_bonds - props.num_atoms + 1
     if num_cycles > max_num_cycles:
         raise SearchTimeoutError(
