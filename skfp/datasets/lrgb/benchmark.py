@@ -220,7 +220,7 @@ array([[0, 0, 0, ..., 0, 0, 1], ..., [0, 1, 0, ..., 0, 0, 0]]))
         "dataset_name": [StrOptions({"Peptides-func", "Peptides-struct"})],
         "valid_sequences_only": ["boolean"],
         "data_dir": [None, str, os.PathLike],
-        "as_frame": ["boolean"],
+        "as_dict": ["boolean"],
         "verbose": ["boolean"],
         "force_update": ["boolean"],
     },

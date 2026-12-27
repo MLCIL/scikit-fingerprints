@@ -1,8 +1,11 @@
+from numbers import Integral
+
 import numpy as np
 from scipy.sparse import csr_array
-from sklearn.utils._param_validation import validate_params
+from sklearn.utils._param_validation import Interval, validate_params
 
 from skfp.distances.utils import array_to_csr
+from skfp.utils import ensure_binary_sparse_array
 
 
 @validate_params(
@@ -596,3 +599,133 @@ def bulk_tanimoto_count_distance(
            [0., 0.]])
     """
     return 1 - bulk_tanimoto_count_similarity(X, Y)
+
+
+@validate_params(
+    {"X": ["array-like", "sparse matrix"]},
+    prefer_skip_nested_validation=True,
+)
+def isim_tanimoto_median(X: list | np.ndarray | csr_array) -> float:
+    r"""
+    Median of Tanimoto pairwise similarities.
+
+    Computes the approximate median of pairwise Tanimoto similarities
+    for binary fingerprints using iSIM [1]_.
+
+    .. math::
+
+        iT = \frac{A}{(N-1)\sum_i k_i - A}
+
+    where :math:`N` is the number of fingerprints, :math:`k_i` is the
+    number of ones in column :math:`i`, and
+    :math:`A = \sum_i k_i(k_i-1)/2`.
+
+    Parameters
+    ----------
+    X : ndarray or CSR sparse array
+        Binary fingerprint matrix with at least two rows.
+
+    Returns
+    -------
+    similarity : float
+        Approximate median of pairwise Tanimoto similarities.
+
+    References
+    ----------
+    .. [1] `López-Pérez, K., Kim, T. D. and Miranda-Quintana, R. A.
+        "iSIM: instant similarity"
+        Digital Discovery, 3, 1160-1171 (2024).
+        <https://doi.org/10.1039/D4DD00041B>`_
+
+    Examples
+    --------
+    >>> from skfp.distances import isim_tanimoto_median
+    >>> import numpy as np
+    >>> X = np.array([[1, 0], [1, 1], [0, 1]])
+    >>> isim_tanimoto_median(X)
+    0.3333333333333333
+    """
+    X = ensure_binary_sparse_array(X, ensure_min_samples=2)
+    _, intersection, union = _isim_tanimoto_totals(X)
+
+    return float(intersection / union) if union != 0 else 1.0
+
+
+@validate_params(
+    {
+        "X": ["array-like", "sparse matrix"],
+        "sample_size": [Interval(Integral, 2, None, closed="left"), None],
+    },
+    prefer_skip_nested_validation=True,
+)
+def isim_tanimoto_std(
+    X: list | np.ndarray | csr_array, sample_size: int | None = None
+) -> float:
+    """
+    Compute standard deviation of Tanimoto pairwise similarities.
+
+    Selects representative fingerprints using stratified sampling based on
+    complementary similarity, following iSIM-sigma [1]_. The standard deviation
+    is computed from pairwise similarities between the selected fingerprints.
+
+    If sample_size is None or the number of fingerprints does not exceed
+    the sample size, the exact standard deviation is computed.
+
+    Parameters
+    ----------
+    X : ndarray or CSR sparse array
+        Binary fingerprint matrix with at least two rows.
+
+    sample_size : int or None, default=None
+        Maximum number of representative fingerprints to select.
+        If None, all fingerprints are used.
+
+    Returns
+    -------
+    std : float
+        Approximate population standard deviation of pairwise Tanimoto similarities.
+
+    References
+    ----------
+    .. [1] `Lopez-Perez, K., Zhao, B. and Miranda-Quintana, R. A.
+        "iSIM-Sigma: Efficient Standard Deviation Calculation for Molecular Similarity"
+        Journal of Chemical Information and Modeling (2025).
+        <https://doi.org/10.1021/acs.jcim.5c00894>`_
+    """
+    X = ensure_binary_sparse_array(X, ensure_min_samples=2)
+    n_samples = X.shape[0]
+
+    if sample_size is not None and n_samples > sample_size:
+        col_sums, intersection, union = _isim_tanimoto_totals(X)
+        row_sums = np.asarray(X.sum(axis=1, dtype=np.float64)).ravel()
+
+        row_intersections = X @ (col_sums - 1)
+        row_unions = (n_samples - 2) * row_sums + col_sums.sum() - row_intersections
+
+        comp_intersections = intersection - row_intersections
+        comp_unions = union - row_unions
+
+        comp_sims = np.ones(n_samples)
+        np.divide(
+            comp_intersections,
+            comp_unions,
+            out=comp_sims,
+            where=comp_unions != 0,
+        )
+
+        indices = np.argsort(comp_sims, kind="stable")
+        strata = np.array_split(indices, sample_size)
+        X = X[[stratum[0] for stratum in strata]]
+
+    sims = bulk_tanimoto_binary_similarity(X)
+    return float(np.std(sims[np.triu_indices(len(sims), k=1)]))
+
+
+def _isim_tanimoto_totals(
+    X: csr_array,
+) -> tuple[np.ndarray, float, float]:
+    col_sums = np.asarray(X.sum(axis=0, dtype=np.float64)).ravel()
+    intersection = np.sum(col_sums * (col_sums - 1)) / 2
+    union = (X.shape[0] - 1) * col_sums.sum() - intersection
+
+    return col_sums, float(intersection), float(union)

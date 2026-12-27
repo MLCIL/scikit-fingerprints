@@ -3,7 +3,7 @@ Biogen ADME benchmark
 =====================
 
 .. automodule:: skfp.datasets.biogen_adme
-    :exclude-members: load_biogen_adme_benchmark, load_biogen_adme_dataset
+    :exclude-members: load_biogen_adme_benchmark, load_biogen_adme_dataset, load_biogen_adme_splits
 
 =========================================================
 
@@ -17,6 +17,7 @@ Biogen ADME benchmark
 
     load_biogen_adme_benchmark
     load_biogen_adme_dataset
+    load_biogen_adme_splits
 
 
 Dataset loaders

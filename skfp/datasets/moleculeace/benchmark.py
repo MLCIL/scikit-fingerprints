@@ -316,7 +316,7 @@ def load_moleculeace_dataset(
         "dataset_name": [StrOptions(set(MOLECULEACE_DATASET_NAMES))],
         "split_type": [StrOptions({"random", "activity_cliff"})],
         "data_dir": [None, str, os.PathLike],
-        "as_frame": ["boolean"],
+        "as_dict": ["boolean"],
         "verbose": ["boolean"],
         "force_update": ["boolean"],
     },
