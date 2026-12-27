@@ -102,7 +102,7 @@ def load_lrgb_mol_benchmark(
 
     if as_frames:
         # generator of tuples (dataset_name, DataFrame)
-        datasets_gen = (
+        datasets_gen: Iterator[tuple] = (
             (dataset_name, load_function(**load_args))
             for dataset_name, load_function in datasets
         )

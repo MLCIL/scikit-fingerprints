@@ -33,7 +33,7 @@ dependencies = [
     "mordredcommunity>=2.0.0,<3",
     "numpy>=2.0.0,<3",
     "pandas>=1.5.3,<4",
-    "rdkit>=2024.9.5,<=2026.3.5",
+    "rdkit>=2024.9.5,<=2026.9.3",
     "scikit-learn>=1.6.0,<2",
     "scipy>=1.12.0,<2",
     "tqdm>=4.0.0,<5",

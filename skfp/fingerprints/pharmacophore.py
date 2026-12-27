@@ -7,7 +7,12 @@ from scipy.sparse import csr_array
 from sklearn.utils._param_validation import Interval, InvalidParameterError, StrOptions
 
 from skfp.bases import BaseFingerprintTransformer
-from skfp.utils import ensure_mols, get_conf_id, require_mols_with_conformations
+from skfp.utils import (
+    bit_vectors_to_array,
+    ensure_mols,
+    get_conf_id,
+    require_mols_with_conformations,
+)
 
 
 class PharmacophoreFingerprint(BaseFingerprintTransformer):
@@ -242,18 +247,16 @@ class PharmacophoreFingerprint(BaseFingerprintTransformer):
                 for mol in X
             ]
 
-        if self.variant == "folded":
-            # X at this point is a list of RDKit fingerprints, but MyPy doesn't get it
-            return self._hash_fingerprint_bits(
-                X,  # type: ignore
-                fp_size=self.fp_size,
-                count=self.count,
-                sparse=self.sparse,
-            )
+        if self.variant == "raw_bits" and not self.count:
+            return bit_vectors_to_array(X, sparse=self.sparse)
 
-        dtype = np.uint32 if self.count else np.uint8
+        # for raw counts use the full vector length, so that nothing gets folded
+        fp_size = self.fp_size if self.variant == "folded" else X[0].GetLength()
 
-        if self.sparse:
-            return csr_array(X, dtype=dtype)
-        else:
-            return np.array(X, dtype=dtype)
+        # X at this point is a list of RDKit fingerprints, but MyPy doesn't get it
+        return self._hash_fingerprint_bits(
+            X,  # type: ignore
+            fp_size=fp_size,
+            count=self.count,
+            sparse=self.sparse,
+        )

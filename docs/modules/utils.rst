@@ -29,6 +29,7 @@ Utilities:
     :nosignatures:
     :toctree: generated/
 
+    bit_vectors_to_array
     get_data_from_indices
     no_rdkit_logs
     run_in_parallel

@@ -1,4 +1,4 @@
-from .functions import get_data_from_indices
+from .functions import bit_vectors_to_array, get_data_from_indices
 from .parallel import run_in_parallel
 from .rdkit_logging import no_rdkit_logs
 from .validators import (

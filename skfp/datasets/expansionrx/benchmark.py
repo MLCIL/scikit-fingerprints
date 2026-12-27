@@ -161,7 +161,7 @@ def load_expansionrx_benchmark(
     ]
 
     if as_frames:
-        datasets = (
+        datasets: Iterator[tuple] = (
             (
                 dataset_name,
                 load_function(
