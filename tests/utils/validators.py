@@ -119,8 +119,7 @@ def test_get_conf_id_without_such_conformer():
 
 
 def test_get_conf_id_keeps_the_default_conformer_id():
-    # ConformerGenerator(errors="ignore") sets -1 when embedding fails, and RDKit
-    # reads it as the default conformer
+    # RDKit reads a negative conformer id as the default conformer
     from rdkit.Chem import AddHs
     from rdkit.Chem.AllChem import EmbedMolecule
 
