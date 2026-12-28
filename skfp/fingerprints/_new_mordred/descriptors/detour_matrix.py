@@ -1,5 +1,5 @@
 import itertools
-from time import monotonic
+import time
 
 import numpy as np
 from scipy.sparse import coo_array
@@ -67,7 +67,7 @@ def calc(
             atomic_props_regular,
             distance_matrix_regular.matrix,
             rings_regular.simple_ring_atom_sets,
-            monotonic() + timeout,
+            time.monotonic() + timeout,
             max_ring_system_rank,
         )
     except SearchTimeoutError as error:
@@ -419,7 +419,7 @@ def _walk_every_path(
             on_path[path.pop()] = False
             continue
 
-        if monotonic() > deadline:
+        if time.monotonic() > deadline:
             raise SearchTimeoutError("the longest path search ran past its timeout")
 
         # a plain comparison, as a max() call costs more in this innermost loop
