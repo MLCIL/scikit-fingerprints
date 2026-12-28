@@ -133,7 +133,6 @@ class SECFPFingerprint(BaseFingerprintTransformer):
         random_state: int | None = 0,
     ):
         super().__init__(
-            n_features_out=fp_size,
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
@@ -146,6 +145,13 @@ class SECFPFingerprint(BaseFingerprintTransformer):
         self.isomeric_smiles = isomeric_smiles
         self.kekulize = kekulize
         self.random_state = random_state
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, equal to ``fp_size``.
+        """
+        return self.fp_size
 
     def _validate_params(self) -> None:
         super()._validate_params()

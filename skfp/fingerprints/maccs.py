@@ -105,15 +105,20 @@ class MACCSFingerprint(BaseFingerprintTransformer):
         batch_size: int | None = None,
         verbose: int | dict = 0,
     ):
-        n_features_out = 157 if count else 166
         super().__init__(
-            n_features_out=n_features_out,
             count=count,
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
             verbose=verbose,
         )
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features: 166 for binary variant, 157 for count.
+        """
+        return 157 if self.count else 166
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:  # noqa: ARG002
         """

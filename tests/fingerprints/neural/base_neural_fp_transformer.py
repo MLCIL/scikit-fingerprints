@@ -48,13 +48,19 @@ class DummyNeuralFingerprint(BaseNeuralFingerprintTransformer):
         device: str | torch.device = "cpu",
     ):
         super().__init__(
-            n_features_out=N_FEATURES_OUT,
             n_jobs=n_jobs,
             batch_size=batch_size,
             verbose=verbose,
             device=device,
             weights_path=weights_path,
         )
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features.
+        """
+        return N_FEATURES_OUT
 
     @classmethod
     def _load_model(cls, path: str) -> DummyEncoder:

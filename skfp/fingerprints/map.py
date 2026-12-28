@@ -155,8 +155,6 @@ class MAPFingerprint(BaseFingerprintTransformer):
         random_state: int | np.random.RandomState | None = 0,
     ):
         super().__init__(
-            n_features_out=fp_size,
-            count=(variant == "count"),
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
@@ -168,6 +166,25 @@ class MAPFingerprint(BaseFingerprintTransformer):
         self.include_chirality = include_chirality
         self.variant = variant
         self.random_state = random_state
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, equal to ``fp_size``.
+        """
+        return self.fp_size
+
+    @property
+    def count(self) -> bool:
+        """
+        Whether counts are returned, depends on ``variant``.
+        """
+        return self.variant == "count"
+
+    @count.setter
+    def count(self, value: bool) -> None:
+        # set in the parent constructor, ignored in favor of "variant" parameter
+        pass
 
     def transform(
         self, X: Sequence[str | Mol], copy: bool = False

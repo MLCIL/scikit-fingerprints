@@ -56,14 +56,13 @@ class BaseFingerprintTransformer(
     For hashing (folding) fingerprints, the ``._hash_fingerprint_bits()`` may also be
     useful.
 
+    Inheriting classes must also implement the ``n_features_out`` property. It has to
+    be computed from current values of parameters, not saved in the constructor, so
+    that it stays valid after changing them, e.g. with ``.set_params()``. The same
+    applies to ``requires_conformers``, if the fingerprint requires conformers.
+
     Parameters
     ----------
-    n_features_out : int
-        Number of output features.
-
-    requires_conformers : bool = False
-        Whether the fingerprint requires 3D conformations as inputs.
-
     count : bool, default=False
         Whether to return binary (bit) features, or their counts.
 
@@ -97,8 +96,6 @@ class BaseFingerprintTransformer(
 
     def __init__(
         self,
-        n_features_out: int,
-        requires_conformers: bool = False,
         count: bool = False,
         sparse: bool = False,
         n_jobs: int | None = None,
@@ -111,15 +108,26 @@ class BaseFingerprintTransformer(
         self.batch_size = batch_size
         self.verbose = verbose
 
-        # this, combined with ClassNamePrefixFeaturesOutMixin, automatically handles
-        # set_output() API
-        self._n_features_out = n_features_out
-        self.n_features_out = self._n_features_out
+    @property
+    @abstractmethod
+    def n_features_out(self) -> int:
+        """
+        Number of output features, i.e. size of fingerprints.
+        """
+        raise NotImplementedError
 
-        # indicate whether inputs need to be molecules with conformers computed and
-        # conf_id integer property set; this allows programmatically checking which
-        # fingerprints are 3D-based and require such input
-        self.requires_conformers = requires_conformers
+    @property
+    def _n_features_out(self) -> int:
+        # used by ClassNamePrefixFeaturesOutMixin, automatically handles set_output() API
+        return self.n_features_out
+
+    @property
+    def requires_conformers(self) -> bool:
+        """
+        Whether inputs need to be molecules with conformers computed and ``conf_id``
+        integer property set.
+        """
+        return False
 
     def __sklearn_is_fitted__(self) -> bool:
         """
@@ -127,14 +135,6 @@ class BaseFingerprintTransformer(
         transformers and always returns True.
         """
         return True
-
-    def set_params(self, **params):  # noqa: D102
-        super().set_params(**params)
-        # for fingerprints that have both 2D and 3D versions, as indicated by use_3D
-        # attribute, we need to also keep requires_conformers attribute in sync
-        if hasattr(self, "use_3D"):
-            self.requires_conformers = self.use_3D
-        return self
 
     def fit(self, X: Sequence[str | Mol], y: Any | None = None, **fit_params):
         """
@@ -202,6 +202,9 @@ class BaseFingerprintTransformer(
             Array with fingerprints.
         """
         self._validate_params()
+
+        if len(X) == 0:
+            raise ValueError("Input is empty, at least one molecule is required")
 
         if copy:
             X = deepcopy(X)

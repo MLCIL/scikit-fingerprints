@@ -134,13 +134,25 @@ class MORSEFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=224,
-            requires_conformers=True,
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
             verbose=verbose,
         )
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, always 224.
+        """
+        return 224
+
+    @property
+    def requires_conformers(self) -> bool:
+        """
+        Whether conformers are required, always True.
+        """
+        return True
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:  # noqa: ARG002
         """

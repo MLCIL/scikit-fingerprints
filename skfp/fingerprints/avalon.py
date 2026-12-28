@@ -93,7 +93,6 @@ class AvalonFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=fp_size,
             count=count,
             sparse=sparse,
             n_jobs=n_jobs,
@@ -101,6 +100,13 @@ class AvalonFingerprint(BaseFingerprintTransformer):
             verbose=verbose,
         )
         self.fp_size = fp_size
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, equal to ``fp_size``.
+        """
+        return self.fp_size
 
     def transform(
         self, X: Sequence[str | Mol], copy: bool = False

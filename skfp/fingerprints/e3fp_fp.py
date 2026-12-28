@@ -152,8 +152,6 @@ class E3FPFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=fp_size,
-            requires_conformers=True,
             count=count,
             sparse=sparse,
             n_jobs=n_jobs,
@@ -165,6 +163,20 @@ class E3FPFingerprint(BaseFingerprintTransformer):
         self.level = level
         self.radius_multiplier = radius_multiplier
         self.rdkit_invariants = rdkit_invariants
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, equal to ``fp_size``.
+        """
+        return self.fp_size
+
+    @property
+    def requires_conformers(self) -> bool:
+        """
+        Whether conformers are required, always True.
+        """
+        return True
 
     def _validate_params(self) -> None:
         super()._validate_params()

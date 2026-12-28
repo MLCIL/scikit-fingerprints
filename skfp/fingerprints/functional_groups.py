@@ -80,13 +80,19 @@ class FunctionalGroupsFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=85,
             count=count,
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
             verbose=verbose,
         )
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, always 85.
+        """
+        return 85
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:  # noqa: ARG002
         """

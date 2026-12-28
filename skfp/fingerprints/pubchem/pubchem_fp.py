@@ -103,15 +103,20 @@ class PubChemFingerprint(BaseFingerprintTransformer):
         batch_size: int | None = None,
         verbose: int | dict = 0,
     ):
-        n_features_out = 757 if count else 881
         super().__init__(
-            n_features_out=n_features_out,
             count=count,
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
             verbose=verbose,
         )
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features: 881 for binary variant, 757 for count.
+        """
+        return 757 if self.count else 881
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:  # noqa: ARG002
         """

@@ -142,12 +142,7 @@ class PharmacophoreFingerprint(BaseFingerprintTransformer):
         batch_size: int | None = None,
         verbose: int | dict = 0,
     ):
-        n_features_out = self._get_n_features_out(
-            variant, min_points, max_points, fp_size
-        )
         super().__init__(
-            n_features_out=n_features_out,
-            requires_conformers=use_3D,
             count=count,
             sparse=sparse,
             n_jobs=n_jobs,
@@ -159,6 +154,22 @@ class PharmacophoreFingerprint(BaseFingerprintTransformer):
         self.max_points = max_points
         self.fp_size = fp_size
         self.use_3D = use_3D
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, depends on ``variant`` and number of points.
+        """
+        return self._get_n_features_out(
+            self.variant, self.min_points, self.max_points, self.fp_size
+        )
+
+    @property
+    def requires_conformers(self) -> bool:
+        """
+        Whether conformers are required, equal to ``use_3D``.
+        """
+        return self.use_3D
 
     def _validate_params(self) -> None:
         super()._validate_params()
@@ -242,18 +253,12 @@ class PharmacophoreFingerprint(BaseFingerprintTransformer):
                 for mol in X
             ]
 
-        if self.variant == "folded":
-            # X at this point is a list of RDKit fingerprints, but MyPy doesn't get it
-            return self._hash_fingerprint_bits(
-                X,  # type: ignore
-                fp_size=self.fp_size,
-                count=self.count,
-                sparse=self.sparse,
-            )
-
-        dtype = np.uint32 if self.count else np.uint8
-
-        if self.sparse:
-            return csr_array(X, dtype=dtype)
-        else:
-            return np.array(X, dtype=dtype)
+        # X at this point is a list of RDKit fingerprints, but MyPy doesn't get it;
+        # for "raw_bits" variant, size is equal to the length of RDKit fingerprints,
+        # so this only changes them to arrays, without any folding
+        return self._hash_fingerprint_bits(
+            X,  # type: ignore
+            fp_size=self.n_features_out,
+            count=self.count,
+            sparse=self.sparse,
+        )

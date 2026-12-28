@@ -135,8 +135,6 @@ class BCUT2DFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=8,
-            requires_conformers=False,
             n_jobs=n_jobs,
             batch_size=batch_size,
             verbose=verbose,
@@ -144,6 +142,13 @@ class BCUT2DFingerprint(BaseFingerprintTransformer):
         self.partial_charge_model = partial_charge_model
         self.charge_errors = charge_errors
         self.errors = errors
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, always 8.
+        """
+        return 8
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:  # noqa: ARG002
         """

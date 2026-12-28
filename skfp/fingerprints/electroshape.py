@@ -142,8 +142,6 @@ class ElectroShapeFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=15,
-            requires_conformers=True,
             n_jobs=n_jobs,
             batch_size=batch_size,
             verbose=verbose,
@@ -152,6 +150,20 @@ class ElectroShapeFingerprint(BaseFingerprintTransformer):
         self.charge_scaling_factor = charge_scaling_factor
         self.charge_errors = charge_errors
         self.errors = errors
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, always 15.
+        """
+        return 15
+
+    @property
+    def requires_conformers(self) -> bool:
+        """
+        Whether conformers are required, always True.
+        """
+        return True
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:  # noqa: ARG002
         """
