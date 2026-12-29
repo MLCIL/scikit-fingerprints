@@ -1,81 +1,65 @@
-import importlib
-import sys
-from types import ModuleType
-
 import numpy as np
+import polars as pl
 import pytest
-from numpy.testing import assert_equal
-from rdkit.Chem import AddHs, Mol, MolFromSmiles
-from rdkit.Chem.AllChem import EmbedMultipleConfs
+from numpy.testing import assert_allclose, assert_equal
+from rdkit.Chem import Conformer, Mol
+
+pytest.importorskip("mordred")
+
+from mordred import Calculator
 
 from skfp.fingerprints import MordredFingerprint
-
-"""
-Tests of the wrapper around mordredcommunity, with a fake in place of the library.
-"""
-
-_WRAPPER_MODULE = "skfp.fingerprints._mordred_implementations.mordred_community"
+from skfp.fingerprints._mordred_implementations import mordred_community
 
 
-class FakeDescriptor:
-    """Like in Mordred, descriptors are objects, with names given by ``str()``."""
+def test_mordred_community_fingerprint(smallest_mols_reference):
+    mordred_fp = MordredFingerprint(implementation="mordredcommunity", n_jobs=-1)
+    X = mordred_fp.transform(smallest_mols_reference["smiles"].to_list())
 
-    def __init__(self, name: str):
-        self.name = name
-
-    def __str__(self) -> str:  # noqa: D105
-        return self.name
-
-
-class FakeMissing:
-    """Like in Mordred, missing values are objects, which convert to NaN."""
-
-    def __float__(self) -> float:  # noqa: D105
-        return np.nan
-
-
-class FakeCalculator:
-    """
-    Fake ``mordred.Calculator``, with the number of atoms and a missing value as 2D
-    descriptors, and the first atom's X coordinate as a 3D one.
-    """
-
-    def __init__(self, descriptors: ModuleType, ignore_3D: bool, config: dict):
-        assert descriptors.__name__ == "mordred.descriptors"
-        names = ["nAtom", "missing"] if ignore_3D else ["nAtom", "missing", "x"]
-        self.descriptors = [FakeDescriptor(name) for name in names]
-        self.ignore_3D = ignore_3D
-        self.config = config
-
-    def __call__(self, mol: Mol, id: int = -1) -> list:  # noqa: A002, D102
-        values: list = [mol.GetNumAtoms(), FakeMissing()]
-        if not self.ignore_3D:
-            values.append(mol.GetConformer(id).GetAtomPosition(0).x)
-        return values
-
-
-@pytest.fixture(autouse=True)
-def fake_mordred(monkeypatch):
-    mordred = ModuleType("mordred")
-    vars(mordred).update(
-        Calculator=FakeCalculator, descriptors=ModuleType("mordred.descriptors")
-    )
-    monkeypatch.setitem(sys.modules, "mordred", mordred)
-
-    # import the wrapper again with the fake, and restore the previous state afterwards
-    monkeypatch.setitem(sys.modules, _WRAPPER_MODULE, None)
-    del sys.modules[_WRAPPER_MODULE]
-    importlib.import_module(_WRAPPER_MODULE)
-
-
-@pytest.mark.parametrize("sparse", [False, True])
-def test_mordred_community_fingerprint(sparse):
-    mordred_fp = MordredFingerprint(implementation="mordredcommunity", sparse=sparse)
-    X = mordred_fp.transform(["CCO", "c1ccccc1"])
-
+    X_reference = _get_reference_values(smallest_mols_reference, mordred_fp)
+    assert_allclose(X, X_reference, equal_nan=True)
+    assert_equal(X.shape, (len(smallest_mols_reference), 1613))
     assert X.dtype == np.float32
-    X = X.toarray() if sparse else X
-    assert_equal(X, [[3, np.nan], [6, np.nan]])
+
+
+def test_mordred_community_sparse_fingerprint(smallest_mols_reference):
+    mordred_fp = MordredFingerprint(
+        implementation="mordredcommunity", sparse=True, n_jobs=-1
+    )
+    X = mordred_fp.transform(smallest_mols_reference["smiles"].to_list())
+
+    X_reference = _get_reference_values(smallest_mols_reference, mordred_fp)
+    assert_allclose(X.toarray(), X_reference, equal_nan=True)
+    assert_equal(X.shape, (len(smallest_mols_reference), 1613))
+    assert X.dtype == np.float32
+
+
+def test_mordred_community_3D_fingerprint(
+    smallest_mols_reference, reference_mols_conformers
+):
+    mordred_fp = MordredFingerprint(
+        use_3D=True, implementation="mordredcommunity", n_jobs=-1
+    )
+    X = mordred_fp.transform(reference_mols_conformers)
+
+    X_reference = _get_reference_values(smallest_mols_reference, mordred_fp)
+    assert_allclose(X, X_reference, equal_nan=True)
+    assert_equal(X.shape, (len(reference_mols_conformers), 1826))
+    assert X.dtype == np.float32
+
+
+def test_mordred_community_3D_sparse_fingerprint(
+    smallest_mols_reference, reference_mols_conformers
+):
+    mordred_fp = MordredFingerprint(
+        use_3D=True, implementation="mordredcommunity", sparse=True, n_jobs=-1
+    )
+    X = mordred_fp.transform(reference_mols_conformers)
+
+    X_reference = _get_reference_values(smallest_mols_reference, mordred_fp)
+    assert_allclose(X.toarray(), X_reference, equal_nan=True)
+    assert_equal(X.shape, (len(reference_mols_conformers), 1826))
+    assert X.dtype == np.float32
 
 
 def test_mordred_community_3D_without_conformers(smallest_mols_list):
@@ -85,34 +69,57 @@ def test_mordred_community_3D_without_conformers(smallest_mols_list):
         mordred_fp.transform(smallest_mols_list)
 
 
-@pytest.mark.parametrize("conf_id", [0, 1])
-def test_mordred_community_3D_uses_the_conf_id_conformer(conf_id):
-    mol = AddHs(MolFromSmiles("CC(C)Cc1ccc(cc1)C(C)C(=O)O"))
-    EmbedMultipleConfs(mol, numConfs=2, randomSeed=42)
-    mol.SetIntProp("conf_id", conf_id)
+def test_mordred_community_3D_uses_the_conf_id_conformer(
+    smallest_mols_reference, reference_mols_conformers
+):
+    # reference conformer as the second one, after a stretched one
+    mol = Mol(reference_mols_conformers[-1])
+    reference_conformer = Conformer(mol.GetConformer())
+    mol.GetConformer().SetPositions(2 * reference_conformer.GetPositions())
+    mol.SetIntProp("conf_id", mol.AddConformer(reference_conformer, assignId=True))
+
     mordred_fp = MordredFingerprint(use_3D=True, implementation="mordredcommunity")
     X = mordred_fp.transform([mol])
 
-    expected_x = mol.GetConformer(conf_id).GetAtomPosition(0).x
-    assert_equal(X, np.array([[mol.GetNumAtoms(), np.nan, expected_x]], np.float32))
+    X_reference = _get_reference_values(smallest_mols_reference[-1], mordred_fp)
+    assert_allclose(X, X_reference, equal_nan=True)
 
 
-@pytest.mark.parametrize(
-    "use_3D, expected_names",
-    [(False, ["nAtom", "missing"]), (True, ["nAtom", "missing", "x"])],
-)
-def test_mordred_community_feature_names(use_3D, expected_names):
-    mordred_fp = MordredFingerprint(use_3D=use_3D, implementation="mordredcommunity")
+def test_mordred_community_feature_names(mordred_reference):
+    mordred_fp = MordredFingerprint(implementation="mordredcommunity")
+    feature_names = mordred_fp.get_feature_names_out()
 
-    assert_equal(mordred_fp.get_feature_names_out(), expected_names)
+    assert_equal(len(feature_names), mordred_fp.n_features_out)
+    assert_equal(len(feature_names), len(set(feature_names)))
+
+    names_reference = [c for c in mordred_reference.columns if c in feature_names]
+    assert_equal(feature_names, names_reference)
 
 
-def test_mordred_community_passes_timeout():
+def test_mordred_community_3D_feature_names(mordred_reference):
+    mordred_fp = MordredFingerprint(use_3D=True, implementation="mordredcommunity")
+    feature_names = mordred_fp.get_feature_names_out()
+
+    assert_equal(len(feature_names), mordred_fp.n_features_out)
+    assert_equal(len(feature_names), len(set(feature_names)))
+
+    names_reference = mordred_reference.drop("smiles", "coordinates").columns
+    assert_equal(feature_names, names_reference)
+
+
+def test_mordred_community_passes_timeout(monkeypatch):
+    calculator_kwargs = []
+
+    def calculator_spy(*args, **kwargs):
+        calculator_kwargs.append(kwargs)
+        return Calculator(*args, **kwargs)
+
+    monkeypatch.setattr(mordred_community, "Calculator", calculator_spy)
     mordred_fp = MordredFingerprint(implementation="mordredcommunity", timeout=5.0)
     mordred_fp.transform(["CCO"])
 
-    calculator = mordred_fp._implementation._calculator  # type: ignore[attr-defined]
-    assert calculator.config == {"timeout": 5.0}
+    assert calculator_kwargs
+    assert all(kwargs["config"] == {"timeout": 5.0} for kwargs in calculator_kwargs)
 
 
 def test_mordred_community_warns_about_max_ring_system_rank():
@@ -129,3 +136,9 @@ def test_mordred_community_warns_about_max_num_cycles():
     )
     with pytest.warns(UserWarning, match="max_num_cycles is only used"):
         mordred_fp.transform(["CCO"])
+
+
+def _get_reference_values(
+    reference: pl.DataFrame, mordred_fp: MordredFingerprint
+) -> np.ndarray:
+    return reference.select(mordred_fp.get_feature_names_out().tolist()).to_numpy()

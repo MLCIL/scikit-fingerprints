@@ -17,8 +17,9 @@ from skfp.fingerprints._optimized_mordred import calculator
 from skfp.fingerprints._optimized_mordred.utils.mol_preprocess import preprocess_mol
 
 """
-The implementation using mordredcommunity is tested in mordred_fp_mordredcommunity.py,
-and the optimized one is compared with mordredcommunity in mordred_fp_parity.py.
+Tests that do not need the mordredcommunity optional dependency. Its implementation
+is tested in mordred_fp_mordredcommunity.py, and compared with the optimized one in
+mordred_fp_parity.py.
 """
 
 
@@ -146,8 +147,9 @@ def test_mordred_wrong_implementation():
 
 def test_mordred_does_not_import_mordredcommunity():
     # mordredcommunity is optional, so scikit-fingerprints must import it only when
-    # chosen; checked in a fresh interpreter, without chemprop, used by the neural
-    # fingerprints, whose own dependencies (astartes and aimsim) import it
+    # chosen; checked in a fresh interpreter, since other tests import it in this
+    # one, and without chemprop, used by the neural fingerprints, whose own
+    # dependencies (astartes and aimsim) import it
     code = (
         "import pickle, pkgutil, sys\n"
         "sys.modules['chemprop'] = None\n"

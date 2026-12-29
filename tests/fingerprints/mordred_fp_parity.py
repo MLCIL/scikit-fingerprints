@@ -3,7 +3,6 @@ import pandas as pd
 import polars as pl
 import pytest
 from numpy.testing import assert_allclose, assert_equal
-from rdkit.Chem import AddHs, Conformer, Mol, MolFromSmiles
 
 from skfp.fingerprints import MordredFingerprint
 from skfp.fingerprints._optimized_mordred.descriptors.cpsa import FEATURE_NAMES_3D
@@ -41,11 +40,6 @@ _DATIVE_BOND_SMILES = [
 
 # Mordred weights a dummy atom by its atomic number, 0
 _DUMMY_ATOM_SMILES = ["*c1ccccc1", "*CC(=O)O", "C[Si](*)(C)C", "[*:1]CC[*:2]"]
-
-
-@pytest.fixture(scope="module")
-def smallest_mols_reference(mordred_reference) -> pl.DataFrame:
-    return mordred_reference.filter(pl.col("coordinates").is_not_null())
 
 
 def test_mordred_implementations_match(smallest_mols_reference):
@@ -92,10 +86,11 @@ def test_mordred_implementations_match_sparse(smallest_mols_reference):
     assert X_optimized.dtype == np.float32
 
 
-def test_mordred_implementations_match_3D(smallest_mols_reference):
-    mols = _get_mols_with_conformers(smallest_mols_reference)
+def test_mordred_implementations_match_3D(
+    smallest_mols_reference, reference_mols_conformers
+):
     optimized_fp = MordredFingerprint(use_3D=True, n_jobs=-1)
-    X_optimized = optimized_fp.transform(mols)
+    X_optimized = optimized_fp.transform(reference_mols_conformers)
 
     df_optimized, df_community = _arrays_to_dataframes(
         X_optimized, optimized_fp.get_feature_names_out(), smallest_mols_reference
@@ -110,14 +105,15 @@ def test_mordred_implementations_match_3D(smallest_mols_reference):
             df_optimized[features], df_community[features], atol=1e-2
         ),
     )
-    assert_equal(X_optimized.shape, (len(mols), 1826))
+    assert_equal(X_optimized.shape, (len(reference_mols_conformers), 1826))
     assert X_optimized.dtype == np.float32
 
 
-def test_mordred_implementations_match_3D_sparse(smallest_mols_reference):
-    mols = _get_mols_with_conformers(smallest_mols_reference)
+def test_mordred_implementations_match_3D_sparse(
+    smallest_mols_reference, reference_mols_conformers
+):
     optimized_fp = MordredFingerprint(use_3D=True, sparse=True, n_jobs=-1)
-    X_optimized = optimized_fp.transform(mols).toarray()
+    X_optimized = optimized_fp.transform(reference_mols_conformers).toarray()
 
     df_optimized, df_community = _arrays_to_dataframes(
         X_optimized, optimized_fp.get_feature_names_out(), smallest_mols_reference
@@ -132,7 +128,7 @@ def test_mordred_implementations_match_3D_sparse(smallest_mols_reference):
             df_optimized[features], df_community[features], atol=1e-2
         ),
     )
-    assert_equal(X_optimized.shape, (len(mols), 1826))
+    assert_equal(X_optimized.shape, (len(reference_mols_conformers), 1826))
     assert X_optimized.dtype == np.float32
 
 
@@ -241,17 +237,6 @@ def test_mordred_implementations_3D_feature_names_match(mordred_reference):
 def test_mordred_names_mapping_is_one_to_one():
     # each optimized feature is compared with its own column of reference values
     assert len(set(_MORDRED_NAMES.values())) == len(_MORDRED_NAMES)
-
-
-def _get_mols_with_conformers(reference: pl.DataFrame) -> list[Mol]:
-    mols = []
-    for smiles, coordinates in reference.select("smiles", "coordinates").iter_rows():
-        mol = AddHs(MolFromSmiles(smiles))
-        conformer = Conformer(mol.GetNumAtoms())
-        conformer.SetPositions(np.array(coordinates))
-        mol.SetIntProp("conf_id", mol.AddConformer(conformer))
-        mols.append(mol)
-    return mols
 
 
 def _arrays_to_dataframes(

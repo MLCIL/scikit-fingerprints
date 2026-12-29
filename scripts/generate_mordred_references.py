@@ -20,9 +20,8 @@ from tests.fingerprints._optimized_mordred.mol_preprocess import (
 from tests.fingerprints.mordred_fp_parity import _DATIVE_BOND_SMILES, _DUMMY_ATOM_SMILES
 
 """
-Generates reference values for MordredFingerprint tests with mordredcommunity, so that
-the tests do not have to run it. Rerun after changing the test molecules, or when a new
-RDKit version changes the descriptors:
+Generates reference values for MordredFingerprint tests with mordredcommunity. Rerun
+after changing the test molecules, or when a new RDKit version changes the descriptors:
 
 uv run --extra mordredcommunity python -m scripts.generate_mordred_references
 """
