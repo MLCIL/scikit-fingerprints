@@ -167,3 +167,22 @@ def test_substructure_clone_and_set_params(
     fp.set_params(patterns=patterns_smarts_list[:2])
     assert_equal(fp.n_features_out, 2)
     assert_equal(fp.transform(substructure_smiles_list), X[:, :2])
+
+
+def test_substructure_patterns_setter(
+    patterns_smarts_list: list[str], substructure_smiles_list: list[str]
+):
+    fp = BaseSubstructureFingerprint(patterns_smarts_list)
+    X = fp.transform(substructure_smiles_list)
+
+    # direct assignment must behave the same as set_params()
+    fp.patterns = patterns_smarts_list[:2]
+    assert_equal(fp.n_features_out, 2)
+    assert_equal(fp.transform(substructure_smiles_list), X[:, :2])
+
+    # invalid patterns are rejected and leave the fingerprint unchanged
+    with pytest.raises(InvalidParameterError, match="Got invalid SMARTS pattern"):
+        fp.patterns = ["X"]
+
+    assert fp.patterns == patterns_smarts_list[:2]
+    assert_equal(fp.transform(substructure_smiles_list), X[:, :2])

@@ -130,6 +130,13 @@ def test_base_neural_verbose(n_jobs, weights_path, smiles_list, capsys):
     assert "it/s" in output
 
 
+@pytest.mark.parametrize("n_jobs", [1, 2])
+def test_base_neural_empty_input(n_jobs, weights_path):
+    fp = DummyNeuralFingerprint(weights_path=weights_path, n_jobs=n_jobs)
+    with pytest.raises(ValueError, match="Input is empty"):
+        fp.transform([])
+
+
 def test_base_neural_batch_size_splits_input(weights_path, smiles_list):
     batch_size = 8
     fp = RecordingNeuralFingerprint(

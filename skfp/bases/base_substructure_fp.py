@@ -79,7 +79,20 @@ class BaseSubstructureFingerprint(BaseFingerprintTransformer):
             verbose=verbose,
         )
         self.patterns = patterns
+
+    @property
+    def patterns(self) -> Sequence[str]:
+        """
+        Molecular patterns in SMARTS format.
+        """
+        return self._patterns
+
+    @patterns.setter
+    def patterns(self, patterns: Sequence[str]) -> None:
+        # compile first, so that invalid patterns leave the object unchanged, and
+        # keep both in sync, so that output always matches the current patterns
         self._compiled_patterns = self._compile_smarts_patterns(patterns)
+        self._patterns = patterns
 
     @property
     def n_features_out(self) -> int:
@@ -88,15 +101,9 @@ class BaseSubstructureFingerprint(BaseFingerprintTransformer):
         """
         return len(self.patterns)
 
-    def set_params(self, **params):  # noqa: D102
-        super().set_params(**params)
-        if "patterns" in params:
-            self._compiled_patterns = self._compile_smarts_patterns(self.patterns)
-        return self
-
     def _compile_smarts_patterns(self, patterns: Sequence[str]) -> list[Mol]:
         # we have to perform validation manually, since we compile SMARTS patterns
-        # in constructor, and this happens before scikit-learn calls parameter
+        # when they are set, and this happens before scikit-learn calls parameter
         # validation
         if not all(isinstance(pattern, str) for pattern in patterns):
             raise InvalidParameterError(

@@ -134,6 +134,9 @@ class BaseNeuralFingerprintTransformer(BaseFingerprintTransformer):
         """
         self._validate_params()
 
+        if len(X) == 0:
+            raise ValueError("Input is empty, at least one molecule is required")
+
         if copy:
             X = deepcopy(X)
 

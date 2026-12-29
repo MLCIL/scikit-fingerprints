@@ -197,6 +197,35 @@ def test_map_count_ignores_random_state(smallest_smiles_list):
     assert_equal(X_1, X_2)
 
 
+def test_map_count_attribute_follows_variant(smallest_smiles_list):
+    map_fp = MAPFingerprint()
+    assert not map_fp.count
+
+    map_fp.set_params(variant="count")
+    assert map_fp.count
+
+    X_count = MAPFingerprint(variant="count").transform(smallest_smiles_list)
+    assert_equal(map_fp.transform(smallest_smiles_list), X_count)
+
+
+@pytest.mark.parametrize("variant", ["binary", "count", "minhash"])
+def test_map_constructor_does_not_warn(variant, recwarn):
+    MAPFingerprint(variant=variant)
+    assert len(recwarn) == 0
+
+
+def test_map_setting_count_warns(smallest_smiles_list):
+    map_fp = MAPFingerprint()
+    X = map_fp.transform(smallest_smiles_list)
+
+    with pytest.warns(UserWarning, match="Setting 'count' attribute"):
+        map_fp.count = True
+
+    # "count" is ignored in favor of "variant"
+    assert not map_fp.count
+    assert_equal(map_fp.transform(smallest_smiles_list), X)
+
+
 def test_map_chirality(smallest_mols_list):
     # smoke test, this should not throw an error
     map_fp = MAPFingerprint(include_chirality=True, n_jobs=-1)
