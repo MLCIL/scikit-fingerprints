@@ -5,7 +5,7 @@ from numpy.typing import ArrayLike
 from rdkit.Chem import Mol
 
 from skfp.fingerprints._mordred_implementations.base import BaseMordredImplementation
-from skfp.fingerprints._new_mordred import calculator
+from skfp.fingerprints._optimized_mordred import calculator
 
 
 class OptimizedMordredImplementation(BaseMordredImplementation):

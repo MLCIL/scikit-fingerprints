@@ -13,8 +13,8 @@ from scipy.sparse import csr_array
 from sklearn.utils._param_validation import InvalidParameterError
 
 from skfp.fingerprints import MordredFingerprint
-from skfp.fingerprints._new_mordred import calculator
-from skfp.fingerprints._new_mordred.utils.mol_preprocess import preprocess_mol
+from skfp.fingerprints._optimized_mordred import calculator
+from skfp.fingerprints._optimized_mordred.utils.mol_preprocess import preprocess_mol
 
 """
 Tests that do not need the mordredcommunity optional dependency. Its implementation

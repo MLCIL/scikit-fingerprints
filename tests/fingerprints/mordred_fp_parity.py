@@ -7,8 +7,8 @@ from rdkit.Chem import MolFromSmiles
 pytest.importorskip("mordred")
 
 from skfp.fingerprints import MordredFingerprint
-from skfp.fingerprints._new_mordred.descriptors.cpsa import FEATURE_NAMES_3D
-from tests.fingerprints._new_mordred.utils import _MORDRED_NAMES
+from skfp.fingerprints._optimized_mordred.descriptors.cpsa import FEATURE_NAMES_3D
+from tests.fingerprints._optimized_mordred.utils import _MORDRED_NAMES
 
 """
 Comparisons of the optimized implementation with mordredcommunity, which need the
@@ -18,7 +18,7 @@ mordredcommunity optional dependency.
 # surface areas come from FreeSASA's Shrake-Rupley, with Mordred's radii but fewer
 # test points per atom than Mordred's own, and differ by up to several percent, so
 # the charged partial surface area descriptors built on them are compared in
-# tests/fingerprints/_new_mordred/cpsa.py
+# tests/fingerprints/_optimized_mordred/cpsa.py
 _SURFACE_AREA_FEATURES = frozenset(FEATURE_NAMES_3D)
 
 

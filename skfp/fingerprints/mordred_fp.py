@@ -12,13 +12,15 @@ from skfp.fingerprints._mordred_implementations.base import BaseMordredImplement
 from skfp.fingerprints._mordred_implementations.optimized import (
     OptimizedMordredImplementation,
 )
-from skfp.fingerprints._new_mordred.descriptors.detour_matrix import (
+from skfp.fingerprints._optimized_mordred.descriptors.detour_matrix import (
     DEFAULT_MAX_RING_SYSTEM_RANK,
 )
-from skfp.fingerprints._new_mordred.descriptors.molecular_id import (
+from skfp.fingerprints._optimized_mordred.descriptors.molecular_id import (
     DEFAULT_MAX_NUM_CYCLES,
 )
-from skfp.fingerprints._new_mordred.utils.descriptor_evaluation import DEFAULT_TIMEOUT
+from skfp.fingerprints._optimized_mordred.utils.descriptor_evaluation import (
+    DEFAULT_TIMEOUT,
+)
 from skfp.utils import ensure_mols, require_mols_with_conformations
 
 
