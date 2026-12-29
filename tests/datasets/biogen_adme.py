@@ -1,6 +1,7 @@
 import pytest
 from huggingface_hub.errors import LocalEntryNotFoundError
 from numpy.testing import assert_equal
+from sklearn.utils._param_validation import InvalidParameterError
 
 from skfp.datasets.biogen_adme import (
     load_biogen_adme_benchmark,
@@ -9,6 +10,7 @@ from skfp.datasets.biogen_adme.benchmark import (
     BIOGEN_ADME_DATASET_NAMES,
     _subset_to_dataset_names,
     load_biogen_adme_dataset,
+    load_biogen_adme_splits,
 )
 from skfp.datasets.biogen_adme.biogen_adme import (
     load_hlm_clint,
@@ -66,15 +68,85 @@ def test_load_biogen_adme_benchmark_wrong_subset():
     reruns_delay=5,
     only_rerun=[LocalEntryNotFoundError, FileNotFoundError],
 )
+@pytest.mark.parametrize("dataset_name", BIOGEN_ADME_DATASET_NAMES)
+def test_load_biogen_adme_splits(dataset_name):
+    train, test = load_biogen_adme_splits(dataset_name)
+    assert isinstance(train, list)
+    assert len(train) > 0
+    assert all(isinstance(idx, int) for idx in train)
+
+    assert isinstance(test, list)
+    assert len(test) > 0
+    assert all(isinstance(idx, int) for idx in test)
+
+    assert len(train) > len(test)
+
+
+@pytest.mark.flaky(
+    reruns=10,
+    reruns_delay=5,
+    only_rerun=[LocalEntryNotFoundError, FileNotFoundError],
+)
+@pytest.mark.parametrize("dataset_name", BIOGEN_ADME_DATASET_NAMES)
+def test_load_biogen_adme_splits_as_dict(dataset_name):
+    train, test = load_biogen_adme_splits(dataset_name)
+    split_idxs = load_biogen_adme_splits(dataset_name, as_dict=True)
+    assert isinstance(split_idxs, dict)
+    assert set(split_idxs.keys()) == {"train", "test"}
+    assert split_idxs["train"] == train
+    assert split_idxs["test"] == test
+
+
+@pytest.mark.flaky(
+    reruns=10,
+    reruns_delay=5,
+    only_rerun=[LocalEntryNotFoundError, FileNotFoundError],
+)
+@pytest.mark.parametrize(
+    "dataset_name, dataset_length",
+    [
+        ("HLM CLint", 3086),
+        ("MDR1-MDCK ER", 2641),
+        ("Solubility", 2172),
+        ("hPPB", 1794),
+        ("rPPB", 875),
+        ("RLM CLint", 3053),
+    ],
+)
+def test_load_biogen_adme_splits_lengths(dataset_name, dataset_length):
+    train, test = load_biogen_adme_splits(dataset_name)
+    loaded_length = len(train) + len(test)
+    assert_equal(loaded_length, dataset_length)
+
+
+@pytest.mark.flaky(
+    reruns=10,
+    reruns_delay=5,
+    only_rerun=[LocalEntryNotFoundError, FileNotFoundError],
+)
+def test_load_biogen_adme_splits_nonexistent_dataset():
+    with pytest.raises(InvalidParameterError) as error:
+        load_biogen_adme_splits("nonexistent")
+
+    assert str(error.value).startswith(
+        "The 'dataset_name' parameter of load_biogen_adme_splits must be a str among"
+    )
+
+
+@pytest.mark.flaky(
+    reruns=10,
+    reruns_delay=5,
+    only_rerun=[LocalEntryNotFoundError, FileNotFoundError],
+)
 @pytest.mark.parametrize(
     "dataset_name, load_func, expected_length, num_tasks, task_type",
     [
-        ("HLM CLint", load_hlm_clint, 3087, 1, "regression"),
-        ("MDR1-MDCK ER", load_mdr1_mdck_er, 2642, 1, "regression"),
-        ("Solubility", load_solubility, 2173, 1, "regression"),
-        ("hPPB", load_hppb, 194, 1, "regression"),
-        ("rPPB", load_rppb, 168, 1, "regression"),
-        ("RLM CLint", load_rlm_clint, 3054, 1, "regression"),
+        ("HLM CLint", load_hlm_clint, 3086, 1, "regression"),
+        ("MDR1-MDCK ER", load_mdr1_mdck_er, 2641, 1, "regression"),
+        ("Solubility", load_solubility, 2172, 1, "regression"),
+        ("hPPB", load_hppb, 1794, 1, "regression"),
+        ("rPPB", load_rppb, 875, 1, "regression"),
+        ("RLM CLint", load_rlm_clint, 3053, 1, "regression"),
     ],
 )
 def test_load_dataset(dataset_name, load_func, expected_length, num_tasks, task_type):
@@ -88,7 +160,6 @@ def test_load_dataset(dataset_name, load_func, expected_length, num_tasks, task_
         expected_length=expected_length,
         num_tasks=num_tasks,
         task_type=task_type,
-        non_target_columns=["Internal ID"],
     )
 
 

@@ -1,6 +1,7 @@
 from .benchmark import (
     load_biogen_adme_benchmark,
     load_biogen_adme_dataset,
+    load_biogen_adme_splits,
 )
 from .biogen_adme import (
     load_hlm_clint,

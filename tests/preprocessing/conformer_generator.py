@@ -1,7 +1,10 @@
 import numpy as np
+import pandas as pd
+import polars as pl
 import pytest
 from numpy.testing import assert_array_equal, assert_equal
 from rdkit.Chem import AddHs, MolFromSmiles
+from rdkit.Chem.PropertyMol import PropertyMol
 
 from skfp.preprocessing import ConformerGenerator, MolFromSmilesTransformer
 
@@ -126,11 +129,10 @@ def test_conformer_generator_unsupported_force_field_ignored(num_conformers, err
 
 
 def test_conformer_generator_error_handling(smallest_mols_list):
-    y = np.zeros(len(smallest_mols_list))
-
     # last molecule has hard conformers, requiring many tries
     mol_from_smiles = MolFromSmilesTransformer()
     mols = mol_from_smiles.transform(["O", "CC", "[C-]#N", "CC=O", "C1C2CC3C1C1CN3C21"])
+    y = np.zeros(len(mols))
 
     conf_gen = ConformerGenerator(max_gen_attempts=100, errors="raise", n_jobs=-1)
     with pytest.raises(ValueError) as exc_info:
@@ -159,3 +161,59 @@ def test_conformer_generator_copy_y():
 
     assert_array_equal(labels_out, labels)
     assert labels_out is not labels
+
+
+@pytest.mark.parametrize(
+    "labels",
+    [
+        [10, 20, 30],
+        (10, 20, 30),
+        np.array([10, 20, 30]),
+        pd.Series([10, 20, 30], index=[100, 200, 300]),
+        pl.Series([10, 20, 30]),
+    ],
+)
+@pytest.mark.parametrize("errors", ["filter", "ignore"])
+def test_conformer_generator_with_different_label_types(labels, errors, monkeypatch):
+    mols = [PropertyMol(MolFromSmiles(smi)) for smi in ("CCO", "CC", "O")]
+    for mol, conf_id in zip(mols, (0, -1, 0), strict=True):
+        mol.SetIntProp("conf_id", conf_id)
+
+    conf_gen = ConformerGenerator(errors=errors)
+    monkeypatch.setattr(conf_gen, "_transform_batch", lambda mols: mols)
+    mols, selected_labels = conf_gen.transform_x_y(mols, labels)
+
+    assert isinstance(selected_labels, np.ndarray)
+    assert_equal(selected_labels.ndim, 1)
+
+    if errors == "filter":
+        assert_equal(len(mols), 2)
+        assert_array_equal(selected_labels, [10, 30])
+    else:
+        assert_equal(len(mols), 3)
+        assert_array_equal(selected_labels, [10, 20, 30])
+
+
+@pytest.mark.parametrize(
+    "labels",
+    [
+        np.array([[10], [20], [30]]),
+        pd.DataFrame({"label": [10, 20, 30]}),
+        pl.DataFrame({"label": [10, 20, 30]}),
+    ],
+)
+def test_conformer_generator_with_invalid_label_shape(labels):
+    mols = [MolFromSmiles(smi) for smi in ("CCO", "CC", "O")]
+    conf_gen = ConformerGenerator()
+
+    with pytest.raises(ValueError, match="Expected 1D target values"):
+        conf_gen.transform_x_y(mols, labels)
+
+
+@pytest.mark.parametrize("labels", [[10, 20], [10, 20, 30, 40]])
+def test_conformer_generator_with_invalid_label_length(labels):
+    mols = [MolFromSmiles(smi) for smi in ("CCO", "CC", "O")]
+    conf_gen = ConformerGenerator(errors="filter")
+
+    with pytest.raises(ValueError, match="inconsistent numbers of samples"):
+        conf_gen.transform_x_y(mols, labels)

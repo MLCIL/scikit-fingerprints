@@ -111,3 +111,12 @@ Bulk functions for matrices (pairwise similarities):
     bulk_sokal_sneath_2_binary_similarity
     bulk_tanimoto_binary_similarity
     bulk_tanimoto_count_similarity
+
+Instant similarity (iSIM):
+
+.. autosummary::
+    :nosignatures:
+    :toctree: generated/
+
+    isim_tanimoto_median
+    isim_tanimoto_std
