@@ -60,7 +60,7 @@ def _variant_values(
     ``W[b, e]`` over the bonds, read directly from the bond index arrays.
     """
     # RDKit masses, not the Mordred mass table used by the other descriptors
-    masses = props.masses.astype(np.float32)
+    masses = props.masses
     mass_products = masses[:, np.newaxis] * masses
     np.fill_diagonal(mass_products, 0.0)
 

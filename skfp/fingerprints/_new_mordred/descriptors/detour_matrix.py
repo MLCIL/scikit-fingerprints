@@ -1,5 +1,5 @@
 import itertools
-from time import monotonic
+import time
 
 import numpy as np
 from scipy.sparse import coo_array
@@ -67,7 +67,7 @@ def calc(
             atomic_props_regular,
             distance_matrix_regular.matrix,
             rings_regular.simple_ring_atom_sets,
-            monotonic() + timeout,
+            time.monotonic() + timeout,
             max_ring_system_rank,
         )
     except SearchTimeoutError as error:
@@ -362,9 +362,7 @@ def _longest_paths_in_ring_system(
 
     longest = np.zeros_like(within)
     for source in range(len(atoms)):
-        distances = [0] * len(atoms)
-        _walk_every_path(source, 0, neighbors, {source}, distances, deadline)
-        longest[source] = distances
+        longest[source] = _walk_every_path(source, neighbors, deadline)
 
     return longest
 
@@ -394,33 +392,43 @@ def _get_ring_system_neighbors(
 
 
 def _walk_every_path(
-    atom: int,
-    distance: int,
-    neighbors: list[list[int]],
-    visited: set[int],
-    longest: list[int],
-    deadline: float,
-) -> None:
+    source: int, neighbors: list[list[int]], deadline: float
+) -> list[int]:
     """
     Longest simple path from one atom of a ring system to each of the others.
 
-    Explores every simple path leaving ``atom`` by DFS with backtracking, keeping
-    in ``longest`` the greatest distance any of them reaches each atom at. Gives
-    up with a ``SearchTimeoutError`` once ``deadline`` has passed.
+    Explores every simple path leaving ``source`` by DFS with backtracking, keeping
+    the greatest distance any of them reaches each atom at. The stack is explicit,
+    as a large ring system of low rank is cheap to search but would go past Python's
+    recursion limit. Gives up with a ``SearchTimeoutError`` once ``deadline`` has
+    passed.
     """
-    if monotonic() > deadline:
-        raise SearchTimeoutError("the longest path search ran past its timeout")
+    longest = [0] * len(neighbors)
+    on_path = [False] * len(neighbors)
+    on_path[source] = True
+    path = [source]
+    # an iterator over the neighbors of every atom on the path, resumed on the way back
+    branches = [iter(neighbors[source])]
 
-    distance += 1
-
-    for neighbor in neighbors[atom]:
-        if neighbor in visited:
+    while branches:
+        for neighbor in branches[-1]:
+            if not on_path[neighbor]:
+                break
+        else:
+            branches.pop()
+            on_path[path.pop()] = False
             continue
 
+        if time.monotonic() > deadline:
+            raise SearchTimeoutError("the longest path search ran past its timeout")
+
         # a plain comparison, as a max() call costs more in this innermost loop
+        distance = len(path)
         if distance > longest[neighbor]:  # noqa: PLR1730
             longest[neighbor] = distance
 
-        visited.add(neighbor)
-        _walk_every_path(neighbor, distance, neighbors, visited, longest, deadline)
-        visited.remove(neighbor)
+        on_path[neighbor] = True
+        path.append(neighbor)
+        branches.append(iter(neighbors[neighbor]))
+
+    return longest

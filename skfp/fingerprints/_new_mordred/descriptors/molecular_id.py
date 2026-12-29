@@ -1,5 +1,5 @@
+import time
 from math import sqrt
-from time import monotonic
 
 import numpy as np
 
@@ -76,7 +76,7 @@ def calc(
         return np.full(len(FEATURE_NAMES), np.nan, dtype=np.float32)
 
     try:
-        atom_ids = _atom_ids(props_regular, monotonic() + timeout, max_num_cycles)
+        atom_ids = _atom_ids(props_regular, time.monotonic() + timeout, max_num_cycles)
     except SearchTimeoutError as error:
         warn_search_given_up("molecular ID", props_regular.mol, error)
         return np.full(len(FEATURE_NAMES), np.nan, dtype=np.float32)
@@ -156,7 +156,7 @@ def _sum_over_paths(
     ``SearchTimeoutError`` once ``deadline`` has passed. Clearing the marks also lets
     a single buffer serve every starting atom.
     """
-    if monotonic() > deadline:
+    if time.monotonic() > deadline:
         raise SearchTimeoutError("the simple path sum ran past its timeout")
 
     visited[atom] = 1

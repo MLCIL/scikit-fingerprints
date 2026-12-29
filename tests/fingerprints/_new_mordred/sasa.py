@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 from rdkit.Chem import Atom, Conformer, Mol, RWMol
+from rdkit.Chem.rdFreeSASA import SASAOpts
 from rdkit.Geometry import Point3D
 
 from skfp.fingerprints._new_mordred.utils.graph_matrix import DistanceMatrix3D
@@ -17,6 +18,10 @@ https://github.com/JacksonBurns/mordred-community
 
 See skfp/fingerprints/data/mordred-community_bsd_license.txt for the license text.
 """
+
+# the 5% of mordred's own SASA test, where RDKit lets FreeSASA test more points per
+# atom (since 2026.09.3); with its default of 100 some totals read up to 6% low
+_TOTAL_SASA_RTOL = 0.05 if hasattr(SASAOpts(), "shrakeRupleyNumPoints") else 0.06
 
 
 def _sasa(mol: Mol, conformer: int = -1) -> np.ndarray:
@@ -58,9 +63,7 @@ def _sasa(mol: Mol, conformer: int = -1) -> np.ndarray:
 def test_sasa_reference_values(name, expected_value, mordred_test_mols_hydrogens_3d):
     mol = mordred_test_mols_hydrogens_3d[name]
     actual_value = _sasa(mol).sum()
-    # just above the 5% of mordred's own SASA test: FreeSASA's Shrake-Rupley tests
-    # fewer points per atom than Mordred's own and reads totals up to ~6% low
-    assert_allclose(actual_value, expected_value, rtol=0.06)
+    assert_allclose(actual_value, expected_value, rtol=_TOTAL_SASA_RTOL)
 
 
 def _mol_from_positions(atomic_num: int, positions: list[tuple[float, ...]]):

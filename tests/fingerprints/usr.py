@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose, assert_equal
+from rdkit.Chem import Mol
 from rdkit.Chem.rdMolDescriptors import GetUSR
 
 from skfp.fingerprints import USRFingerprint
@@ -51,6 +52,15 @@ def test_usr_ignore_errors(mols_conformers_list, mols_conformers_3_plus_atoms):
     X_skfp_3_plus_atoms = usr_fp.transform(mols_conformers_3_plus_atoms)
 
     assert_allclose(X_skfp, X_skfp_3_plus_atoms)
+
+
+def test_usr_nan_errors_for_a_conf_id_without_conformer(mols_conformers_3_plus_atoms):
+    # a conf_id naming no conformer fails like any other molecule, not the batch
+    mol = Mol(mols_conformers_3_plus_atoms[0])
+    mol.SetIntProp("conf_id", max(conf.GetId() for conf in mol.GetConformers()) + 1)
+    X = USRFingerprint(errors="NaN").transform([mol])
+
+    assert np.isnan(X).all()
 
 
 def test_usr_copy(mols_conformers_3_plus_atoms):

@@ -9,6 +9,7 @@ from skfp.fingerprints._new_mordred.descriptors.detour_matrix import (
     FEATURE_NAMES,
     _are_ring_systems_complete,
     _get_ring_systems,
+    _walk_every_path,
     calc,
 )
 from skfp.fingerprints._new_mordred.descriptors.ring_count import RingSets
@@ -97,3 +98,14 @@ def test_detour_index_cage_with_incomplete_ring_systems():
     values = calc(props, DistanceMatrix.from_mol(mol), rings, n_frags=1)
     detour_index = values[FEATURE_NAMES.index("DetourIndex")]
     assert_allclose(detour_index, 270)
+
+
+def test_longest_paths_of_a_ring_longer_than_the_recursion_limit():
+    # paths through a low-rank ring system can run deeper than the recursion limit;
+    # around a ring, the longer way to atom k is max(k, n - k)
+    n = 3000
+    neighbors = [[(atom - 1) % n, (atom + 1) % n] for atom in range(n)]
+
+    longest = _walk_every_path(0, neighbors, deadline=float("inf"))
+
+    assert longest == [0] + [max(k, n - k) for k in range(1, n)]

@@ -175,6 +175,12 @@ class MordredFingerprint(BaseFingerprintTransformer):
         self.max_ring_system_rank = max_ring_system_rank
         self.max_num_cycles = max_num_cycles
 
+    def set_params(self, **params):  # noqa: D102
+        super().set_params(**params)
+        # the base class keeps requires_conformers in sync with use_3D, not this
+        self._n_features_out = self.n_features_out = 1826 if self.use_3D else 1613
+        return self
+
     def __setstate__(self, state: dict) -> None:
         """
         Restore a pickled object. Objects pickled before the ``"optimized"``
