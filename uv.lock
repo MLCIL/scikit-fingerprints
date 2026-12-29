@@ -1892,7 +1892,7 @@ wheels = [
 
 [[package]]
 name = "mordredcommunity"
-version = "2.0.7"
+version = "2.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "networkx" },
@@ -1902,9 +1902,9 @@ dependencies = [
     { name = "rdkit" },
     { name = "six" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9b/cb/953ff6385cd299dab12cbe7bbcd16dbcf778d14499a229b8e882c8b629d3/mordredcommunity-2.0.7.tar.gz", hash = "sha256:6719be351c5fd80461739a4e79acb4480f0c9fb1eb2f7a3ab576c9092e1d74a8", size = 130842, upload-time = "2026-01-22T15:05:10.826Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8a/7f/1fbb9c1ecc62ea7783dbcc39a530de1ddbbe5c1e10b537d85378fa1898be/mordredcommunity-2.1.0.tar.gz", hash = "sha256:1b38dd54d3200a57b5b9de70f8b18cd5550b4bc2091e67f2ad98c76611a598e1", size = 131478, upload-time = "2026-12-01T04:16:13.007Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/2e/28/a5f6bf29558e8eaaac089aa3fcecfee2f8a44b7f4783cd86c5722f3c4530/mordredcommunity-2.0.7-py3-none-any.whl", hash = "sha256:36093d078df9c35419b26ca422a1c7f9ff3693b92ea5e43ea351de245f60020a", size = 176002, upload-time = "2026-01-22T15:05:09.538Z" },
+    { url = "https://files.pythonhosted.org/packages/56/81/de34dbd15857fadd3360c303663e9e396b349a346e6c98f5ad1995196b1b/mordredcommunity-2.1.0-py3-none-any.whl", hash = "sha256:e8e585846a256ab9997218a16e8bf816c7455a9e2a54373e98955a7698d91193", size = 176676, upload-time = "2026-12-01T04:16:11.922Z" },
 ]
 
 [[package]]
@@ -3396,7 +3396,7 @@ requires-dist = [
     { name = "e3fp", specifier = ">=1.2.6,<2" },
     { name = "huggingface-hub", specifier = ">=0.20.0,<2" },
     { name = "joblib", specifier = ">=1.0.0,<2" },
-    { name = "mordredcommunity", marker = "extra == 'mordredcommunity'", specifier = ">=2.0.0,<3" },
+    { name = "mordredcommunity", marker = "extra == 'mordredcommunity'", specifier = ">=2.1.0,<3" },
     { name = "numpy", specifier = ">=1.26.4,<3" },
     { name = "pandas", specifier = ">=1.5.3,<4" },
     { name = "rdkit", specifier = ">=2023.9.6,<=2026.3.5" },

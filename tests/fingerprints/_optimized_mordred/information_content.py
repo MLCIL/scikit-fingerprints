@@ -4,7 +4,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
-from rdkit.Chem import Mol, MolFromSmiles, RenumberAtoms, SmilesParserParams
+from rdkit.Chem import (
+    Mol,
+    MolFromSmiles,
+    MolToRandomSmilesVect,
+    RenumberAtoms,
+    SmilesParserParams,
+)
 from rdkit.Chem.rdchem import Bond
 
 from skfp.fingerprints._optimized_mordred.descriptors.information_content import (
@@ -136,3 +142,15 @@ def test_modified_information_content_does_not_depend_on_atom_order(mol):
         _modified_information_content(mol),
         rtol=1e-6,
     )
+
+
+@pytest.mark.parametrize("smiles", ["BrC1CCCC1", "CC1CC1", "C1CC2CCC1C2"])
+def test_information_content_does_not_depend_on_bond_order(smiles):
+    # in an odd ring two bonded atoms can lie equally far from the root, see
+    # https://github.com/JacksonBurns/mordred-community/issues/28
+    mol = MolFromSmiles(smiles)
+    expected = list(_calc(mol).values())
+
+    for random_smiles in MolToRandomSmilesVect(mol, 25, randomSeed=0):
+        actual = list(_calc(MolFromSmiles(random_smiles)).values())
+        assert_allclose(actual, expected, rtol=1e-6, err_msg=random_smiles)
