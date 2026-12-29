@@ -18,8 +18,7 @@ from skfp.fingerprints._optimized_mordred.utils.mol_preprocess import preprocess
 
 """
 The implementation using mordredcommunity is tested in mordred_fp_mordredcommunity.py,
-and the optimized one is compared with mordredcommunity in mordred_fp_parity.py. None
-of the tests run mordredcommunity.
+and the optimized one is compared with mordredcommunity in mordred_fp_parity.py.
 """
 
 

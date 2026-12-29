@@ -70,7 +70,7 @@ def _signature(mol: Mol) -> list[list[list]]:
             atom.GetFormalCharge(),
             atom.GetIsAromatic(),
             atom.GetTotalNumHs(),
-            str(atom.GetHybridization()),
+            atom.GetHybridization(),
         ]
         for atom in mol.GetAtoms()
     ]
@@ -78,7 +78,7 @@ def _signature(mol: Mol) -> list[list[list]]:
         [
             bond.GetBeginAtomIdx(),
             bond.GetEndAtomIdx(),
-            str(bond.GetBondType()),
+            bond.GetBondType(),
             bond.GetIsAromatic(),
         ]
         for bond in mol.GetBonds()

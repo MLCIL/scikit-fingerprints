@@ -1,5 +1,6 @@
 # ruff: noqa: INP001
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -67,9 +68,10 @@ def save_preprocessed_mols() -> None:
         name: [_signature(_preprocess(get_mol(), *variant)) for variant in _VARIANTS]
         for name, get_mol in _INPUTS.items()
     }
-    with open(MOL_PREPROCESS_PATH, "w", newline="\n") as file:
-        json.dump(signatures, file, separators=(",", ":"))
-        file.write("\n")
+    text = json.dumps(signatures, indent=1)
+    # keep each atom and bond in a single line
+    text = re.sub(r"\[[^\[\]]+\]", lambda match: re.sub(r"\n\s*", "", match[0]), text)
+    MOL_PREPROCESS_PATH.write_text(text + "\n", newline="\n")
 
 
 def _preprocess(mol: Mol, explicit_hydrogens: bool, kekulize: bool) -> Mol:
