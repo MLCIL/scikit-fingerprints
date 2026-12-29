@@ -2,6 +2,7 @@ import io
 import pickle
 import subprocess
 import sys
+import warnings
 
 import numpy as np
 import pytest
@@ -270,6 +271,49 @@ def test_mordred_3D_uses_the_conf_id_conformer():
     # every 3D descriptor comes from the conformer conf_id points to
     assert_allclose(X, X_second, rtol=1e-5, equal_nan=True)
     assert not np.allclose(X, X_first, rtol=1e-5, equal_nan=True)
+
+
+@pytest.mark.parametrize("mol", ["", Mol()])
+def test_mordred_empty_molecule_is_nan(mol):
+    X = MordredFingerprint().transform([mol])
+
+    assert X.shape == (1, 1613)
+    assert np.isnan(X).all()
+
+
+def test_mordred_3D_empty_molecule_is_nan():
+    mol = Mol()
+    mol.AddConformer(Conformer(0), assignId=True)
+
+    X = MordredFingerprint(use_3D=True).transform([mol])
+
+    assert X.shape == (1, 1826)
+    assert np.isnan(X).all()
+
+
+def test_mordred_3D_rejects_a_conf_id_without_conformer():
+    mol = _embedded("CCO")
+    mol.SetIntProp("conf_id", 5)
+
+    with pytest.raises(ValueError, match="conf_id 5 names none of the conformers"):
+        MordredFingerprint(use_3D=True).transform([mol])
+
+
+@pytest.mark.parametrize("smiles", ["C", "[Ar]"])
+def test_mordred_molecule_without_bonds_does_not_warn(smiles):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        MordredFingerprint().transform([smiles])
+
+
+def test_mordred_set_params_updates_n_features_out():
+    mordred_fp = MordredFingerprint()
+
+    mordred_fp.set_params(use_3D=True)
+    assert mordred_fp.n_features_out == 1826
+
+    mordred_fp.set_params(use_3D=False)
+    assert mordred_fp.n_features_out == 1613
 
 
 def _embedded(smiles: str) -> Mol:

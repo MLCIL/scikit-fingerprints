@@ -29,6 +29,7 @@ ATTRIBUTE_FEATURE_NAMES: dict[str, str] = {
 ATTRIBUTE_NAMES = list(ATTRIBUTE_FEATURE_NAMES)
 
 
+@np.errstate(divide="ignore", invalid="ignore")
 def spectral_attributes(
     matrices: np.ndarray,
     props: AtomicProperties,

@@ -5,6 +5,11 @@ from rdkit.Chem.rdFreeSASA import CalcSASA, SASAAlgorithm, SASAOpts
 from skfp.fingerprints._new_mordred.utils.mol_preprocess import atoms_apply_func
 from skfp.fingerprints._new_mordred.utils.periodic_table import VAN_DER_WAALS_RADII
 
+# test points per atom: RDKit's default of 100 puts some CPSA values tens of percent
+# off Mordred's, and 500 brings over 99% of them within 5%, where more points add
+# much computing time for little gain
+_SHRAKE_RUPLEY_POINTS = 500
+
 
 def solvent_accessible_surface_area(
     mol: Mol,
@@ -76,6 +81,9 @@ def solvent_accessible_surface_area(
         opts = SASAOpts()
         opts.algorithm = SASAAlgorithm.ShrakeRupley
         opts.probeRadius = solvent_radius
+        # settable since RDKit 2026.09.3, older versions keep their 100 points
+        if hasattr(opts, "shrakeRupleyNumPoints"):
+            opts.shrakeRupleyNumPoints = _SHRAKE_RUPLEY_POINTS
         CalcSASA(mol, radii.tolist(), confIdx=conformer, opts=opts)
         # read back by atom index, which is faster than iterating mol.GetAtoms()
         areas[~is_lone] = atoms_apply_func(_read_sasa, mol, np.float32)

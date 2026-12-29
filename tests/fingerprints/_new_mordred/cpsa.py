@@ -30,9 +30,10 @@ and stored at ./references/cpsa.json as expected[molecule][descriptor].
 
 Surface-area-dependent descriptors are compared with a relative tolerance: both
 Mordred and FreeSASA compute surface areas with Shrake-Rupley and Mordred's radii,
-but FreeSASA tests 100 points per atom where Mordred tests about 2,500, which
-reads totals a few percent low. RNCS and RPCS hinge on the area of a single atom,
-where the coarser mesh errs more, so they are marked xfail.
+but FreeSASA tests 100 points per atom, or 500 since RDKit 2026.09.3, where
+Mordred tests about 2,500. With 100 points, totals read a few percent low. RNCS and
+RPCS hinge on the area of a single atom, where the coarser mesh errs more, so they
+are marked xfail.
 
 See skfp/fingerprints/data/mordred-community_bsd_license.txt for the license text.
 """
@@ -48,7 +49,8 @@ _FEATURE_NAMES = [
     pytest.param(
         name,
         marks=pytest.mark.xfail(
-            reason="area of a single atom; FreeSASA and mordred diverge",
+            reason="area of the most charged atom, often nearly buried, so a few test "
+            "points decide it",
             strict=False,
         ),
     )
