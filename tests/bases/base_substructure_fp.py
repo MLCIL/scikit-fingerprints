@@ -150,7 +150,7 @@ def test_empty_patterns_list(substructure_smiles_list: list[str]):
         fp.transform(substructure_smiles_list)
 
     assert str(error.value).startswith(
-        "The 'patterns' parameter must be a non-empty list of SMARTS patterns."
+        "The 'patterns' parameter must be a non-empty list."
     )
 
 
