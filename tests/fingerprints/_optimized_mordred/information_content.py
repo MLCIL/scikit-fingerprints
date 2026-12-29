@@ -116,10 +116,12 @@ def test_modified_information_content_of_isotopes_matches_mordred(smiles):
     # agrees with the atomic mass of the class's atoms, or, for a class mixing
     # isotopes, with the atomic weight of their element
     mordred = pytest.importorskip("mordred")
+    # a submodule, which importing mordred alone does not load
+    information_content = pytest.importorskip("mordred.InformationContent")
 
     mol = MolFromSmiles(smiles)
     calculator = mordred.Calculator(
-        [mordred.InformationContent.ModifiedIC(o) for o in range(6)]
+        [information_content.ModifiedIC(o) for o in range(6)]
     )
     expected = [float(value) for value in calculator(mol)]
 
