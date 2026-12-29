@@ -137,10 +137,8 @@ def _neighborhood_codes(
 
         for order in range(1, _MAX_ORDER + 1):
             next_frontier: list[tuple[int, tuple]] = []
-            # mark the whole frontier before growing any path, so that none steps
-            # sideways into another atom of the same order, which an odd ring allows.
-            # Marking atoms one by one would let only the first of the two do so, and
-            # the codes would depend on the order of the bonds
+            # mark the whole frontier first, otherwise the codes of atoms in odd rings
+            # would depend on the order of the bonds
             visited.update(atom_idx for atom_idx, _ in frontier)
             for atom_idx, path in frontier:
                 # one order of growth appends the type of the bond crossed and the
