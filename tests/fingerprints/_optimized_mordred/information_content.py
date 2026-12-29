@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import polars as pl
 import pytest
 from numpy.testing import assert_allclose
 from rdkit.Chem import (
@@ -111,21 +112,17 @@ _ISOTOPE_SMILES = [
 
 
 @pytest.mark.parametrize("smiles", _ISOTOPE_SMILES)
-def test_modified_information_content_of_isotopes_matches_mordred(smiles):
+def test_modified_information_content_of_isotopes_matches_mordred(
+    smiles, mordred_reference
+):
     # Mordred weighs a class by the mass of its last atom, which for these inputs
     # agrees with the atomic mass of the class's atoms, or, for a class mixing
     # isotopes, with the atomic weight of their element
-    mordred = pytest.importorskip("mordred")
-    # a submodule, which importing mordred alone does not load
-    information_content = pytest.importorskip("mordred.InformationContent")
+    reference = mordred_reference.filter(pl.col("smiles") == smiles)
+    expected = reference.select([f"MIC{o}" for o in range(6)]).row(0)
 
-    mol = MolFromSmiles(smiles)
-    calculator = mordred.Calculator(
-        [information_content.ModifiedIC(o) for o in range(6)]
-    )
-    expected = [float(value) for value in calculator(mol)]
-
-    assert_allclose(_modified_information_content(mol), expected, rtol=1e-6)
+    actual = _modified_information_content(MolFromSmiles(smiles))
+    assert_allclose(actual, expected, rtol=1e-6)
 
 
 @pytest.mark.parametrize(

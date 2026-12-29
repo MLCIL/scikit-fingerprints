@@ -3,6 +3,7 @@ from pathlib import Path
 
 import huggingface_hub.constants as hf_constants
 import pandas as pd
+import polars as pl
 import pytest
 from _pytest.fixtures import FixtureRequest
 from rdkit.Chem import Mol, MolFromSmiles
@@ -70,6 +71,17 @@ def smallest_mols_list(smallest_smiles_list) -> list[Mol]:
 def mols_conformers_list(smallest_mols_list) -> list[PropertyMol]:
     conf_gen = ConformerGenerator()
     return conf_gen.transform(smallest_mols_list)
+
+
+@pytest.fixture(scope="session")
+def mordred_reference() -> pl.DataFrame:
+    """
+    Return descriptors computed by mordredcommunity, with a row per molecule.
+    See scripts/generate_mordred_references.py.
+    """
+    return pl.read_parquet(
+        Path(__file__).parent / "fingerprints" / "data" / "mordred_fp.parquet"
+    )
 
 
 def _load_test_data_smiles() -> pd.DataFrame:
