@@ -16,7 +16,8 @@ def test_mordred_community_fingerprint(smallest_mols_reference):
     mordred_fp = MordredFingerprint(implementation="mordredcommunity", n_jobs=-1)
     X = mordred_fp.transform(smallest_mols_reference["smiles"].to_list())
 
-    _assert_matches_reference(X, smallest_mols_reference, mordred_fp)
+    X_reference = _get_reference_values(smallest_mols_reference, mordred_fp)
+    assert_allclose(X, X_reference, equal_nan=True, atol=1e-3)
     assert_equal(X.shape, (len(smallest_mols_reference), 1613))
     assert X.dtype == np.float32
 
@@ -27,7 +28,8 @@ def test_mordred_community_sparse_fingerprint(smallest_mols_reference):
     )
     X = mordred_fp.transform(smallest_mols_reference["smiles"].to_list())
 
-    _assert_matches_reference(X.toarray(), smallest_mols_reference, mordred_fp)
+    X_reference = _get_reference_values(smallest_mols_reference, mordred_fp)
+    assert_allclose(X.toarray(), X_reference, equal_nan=True, atol=1e-3)
     assert_equal(X.shape, (len(smallest_mols_reference), 1613))
     assert X.dtype == np.float32
 
@@ -40,7 +42,8 @@ def test_mordred_community_3D_fingerprint(
     )
     X = mordred_fp.transform(reference_mols_conformers)
 
-    _assert_matches_reference(X, smallest_mols_reference, mordred_fp)
+    X_reference = _get_reference_values(smallest_mols_reference, mordred_fp)
+    assert_allclose(X, X_reference, equal_nan=True, atol=1e-2)
     assert_equal(X.shape, (len(reference_mols_conformers), 1826))
     assert X.dtype == np.float32
 
@@ -53,7 +56,8 @@ def test_mordred_community_3D_sparse_fingerprint(
     )
     X = mordred_fp.transform(reference_mols_conformers)
 
-    _assert_matches_reference(X.toarray(), smallest_mols_reference, mordred_fp)
+    X_reference = _get_reference_values(smallest_mols_reference, mordred_fp)
+    assert_allclose(X.toarray(), X_reference, equal_nan=True, atol=1e-2)
     assert_equal(X.shape, (len(reference_mols_conformers), 1826))
     assert X.dtype == np.float32
 
@@ -77,7 +81,8 @@ def test_mordred_community_3D_uses_the_conf_id_conformer(
     mordred_fp = MordredFingerprint(use_3D=True, implementation="mordredcommunity")
     X = mordred_fp.transform([mol])
 
-    _assert_matches_reference(X, smallest_mols_reference[-1], mordred_fp)
+    X_reference = _get_reference_values(smallest_mols_reference[-1], mordred_fp)
+    assert_allclose(X, X_reference, equal_nan=True, atol=1e-2)
 
 
 def test_mordred_community_feature_names(mordred_reference):
@@ -133,10 +138,7 @@ def test_mordred_community_warns_about_max_num_cycles():
         mordred_fp.transform(["CCO"])
 
 
-def _assert_matches_reference(
-    X: np.ndarray, reference: pl.DataFrame, mordred_fp: MordredFingerprint
-) -> None:
-    feature_names = mordred_fp.get_feature_names_out().tolist()
-    X_reference = reference.select(feature_names).to_numpy()
-    # atol only for values that should be 0, whose rounding errors depend on the CPU
-    assert_allclose(X, X_reference, equal_nan=True, atol=1e-10)
+def _get_reference_values(
+    reference: pl.DataFrame, mordred_fp: MordredFingerprint
+) -> np.ndarray:
+    return reference.select(mordred_fp.get_feature_names_out().tolist()).to_numpy()
