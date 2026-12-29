@@ -98,7 +98,10 @@ def run_benchmark(
 
 
 def _download_file(url: str, output_path: str) -> None:
-    subprocess.run(["wget", "-c", "-O", os.path.abspath(output_path), url], check=True)
+    subprocess.run(  # noqa: S603
+        ["wget", "-c", "-O", os.path.abspath(output_path), url],  # noqa: S607
+        check=True,
+    )
 
 
 def _extract_zip(zip_path: str, output_dir: str) -> None:

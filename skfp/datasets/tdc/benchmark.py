@@ -253,7 +253,7 @@ def load_tdc_benchmark(
 
     if as_frames:
         # generator of tuples (dataset_name, DataFrame)
-        datasets = (
+        datasets: Iterator[tuple] = (
             (
                 dataset_name,
                 load_function(

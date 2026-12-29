@@ -1,3 +1,4 @@
+import re
 from collections.abc import Sequence
 from importlib.metadata import version
 
@@ -25,7 +26,9 @@ def _get_sklearn_version() -> tuple[int, int]:
 
 def _get_rdkit_version() -> tuple[int, int, int]:
     rdkit_ver = rdBase.rdkitVersion  # e.g. "2025.09.3"
-    parts = rdkit_ver.split(".")
-    if len(parts) < 3:
+    # keep only numbers and dots, ignoring suffixes like "2025.03.1pre"
+    match = re.match(r"(\d+)\.(\d+)\.(\d+)", rdkit_ver)
+    if match is None:
         raise RuntimeError(f"Cannot parse RDKit version: {rdkit_ver}")
-    return int(parts[0]), int(parts[1]), int(parts[2])
+    major, minor, patch = match.groups()
+    return int(major), int(minor), int(patch)

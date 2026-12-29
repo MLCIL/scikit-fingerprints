@@ -58,7 +58,7 @@ CSV_HEADER = [
 ]
 
 PLOT_CONFIGS = [
-    # (col_prefix, label, marker, color)
+    # columns: prefix, label, marker, color
     ("small_skfp", "skfp small grid", "o", "orange"),
     ("small_sklearn", "sklearn small grid", "s", "red"),
     ("large_skfp", "skfp large grid", "o", "limegreen"),

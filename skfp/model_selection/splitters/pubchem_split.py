@@ -1,15 +1,21 @@
 import json
+import math
 import sys
+import threading
 import time
 import warnings
-from collections.abc import Sequence
+from collections import defaultdict
+from collections.abc import Callable, Sequence
+from http.client import HTTPException
 from numbers import Integral
 from typing import Any
-from urllib.parse import quote
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import urlopen
 
-import requests
+from joblib import parallel_config
 from joblib.parallel import effective_n_jobs
-from rdkit.Chem import Mol
+from rdkit.Chem import Mol, MolFromSmiles, MolToInchiKey
 from sklearn.utils._param_validation import (
     Interval,
     RealNotInt,
@@ -23,9 +29,24 @@ from skfp.model_selection.splitters.utils import (
     validate_train_test_split_sizes,
     validate_train_valid_test_split_sizes,
 )
+from skfp.utils import no_rdkit_logs
 from skfp.utils.functions import get_data_from_indices
 from skfp.utils.parallel import run_in_parallel
 from skfp.utils.validators import ensure_smiles
+
+_PUG_URL = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound"
+_LITERATURE_URL = "https://pubchem.ncbi.nlm.nih.gov/sdq/sphinxql.cgi"
+
+# number of molecules in a single batched request
+_BATCH_SIZE = 100
+
+# number of publications returned in a single request
+_MAX_PUBLICATIONS = 1000
+
+# PubChem allows at most 5 requests per second, this limit is shared by all threads
+_MIN_REQUEST_INTERVAL = 0.2
+_request_lock = threading.Lock()
+_last_request_time = -math.inf
 
 
 @validate_params(
@@ -372,117 +393,205 @@ def _get_pubchem_years(
     n_jobs = min(effective_n_jobs(n_jobs), 5)
 
     data = ensure_smiles(data)
+    unique_smiles = list(dict.fromkeys(data))
 
-    if verbosity > 0:
-        print("Converting SMILES to CIDs")
-    cids = run_in_parallel(
+    # requests are I/O bound, and threads can share the request rate limit
+    with parallel_config(backend="threading"):
+        if verbosity > 0:
+            print("Converting SMILES to CIDs")
+        smiles_to_cid = _get_cids(unique_smiles, n_jobs, n_retries, verbosity)
+
+        if verbosity > 0:
+            print("Searching for literature data")
+        unique_cids = sorted({cid for cid in smiles_to_cid.values() if cid})
+        cid_to_year: dict[str, int] = {}
+        for years in run_in_parallel(
+            _get_earliest_publication_years,
+            unique_cids,
+            n_jobs,
+            batch_size=_BATCH_SIZE,
+            verbose=verbosity,
+            n_retries=n_retries,
+        ):
+            cid_to_year.update(years)
+
+    cids = [smiles_to_cid[smiles] for smiles in data]
+    return [cid_to_year.get(cid) if cid else None for cid in cids]
+
+
+def _get_cids(
+    smiles_list: list[str], n_jobs: int, n_retries: int, verbosity: int
+) -> dict[str, str | None]:
+    """
+    Get PubChem CIDs for SMILES strings, or None for molecules that cannot be found.
+
+    PubChem allows only a single SMILES per request, but many InChIKeys. We use those
+    first, and SMILES only if InChIKey does not identify exactly one compound.
+    """
+    with no_rdkit_logs():
+        mols = [MolFromSmiles(smiles) for smiles in smiles_list]
+        inchikeys = [MolToInchiKey(mol) if mol else "" for mol in mols]
+
+    inchikey_to_cids: dict[str, list[str]] = defaultdict(list)
+    for batch_result in run_in_parallel(
+        _get_cids_for_inchikeys,
+        sorted({key for key in inchikeys if key}),
+        n_jobs,
+        batch_size=_BATCH_SIZE,
+        verbose=verbosity,
+        n_retries=n_retries,
+    ):
+        inchikey_to_cids.update(batch_result)
+
+    result: dict[str, str | None] = {}
+    ambiguous = []
+    for smiles, inchikey in zip(smiles_list, inchikeys, strict=True):
+        cids = inchikey_to_cids[inchikey]
+        if len(cids) == 1:
+            result[smiles] = cids[0]
+        else:
+            ambiguous.append(smiles)
+
+    ambiguous_cids = run_in_parallel(
         _get_cid_for_smiles,
-        data,
+        ambiguous,
         n_jobs,
+        single_element_func=True,
+        verbose=verbosity,
+        n_retries=n_retries,
         verbosity=verbosity,
-        n_retries=n_retries,
-        single_element_func=True,
     )
+    result.update(zip(ambiguous, ambiguous_cids, strict=True))
+    return result
 
-    if verbosity > 0:
-        print("Searching for literature data")
-    years = run_in_parallel(
-        _get_earliest_publication_date,
-        cids,
-        n_jobs,
-        n_retries=n_retries,
-        single_element_func=True,
-    )
 
-    return years
+def _get_cids_for_inchikeys(
+    inchikeys: Sequence[str], n_retries: int
+) -> dict[str, list[str]]:
+    """
+    Get all PubChem CIDs for each InChIKey. Keys that are not found are omitted.
+    """
+    try:
+        properties = _request_json(
+            f"{_PUG_URL}/inchikey/property/InChIKey/JSON",
+            parse=lambda response: response["PropertyTable"]["Properties"],
+            n_retries=n_retries,
+            data=urlencode({"inchikey": ",".join(inchikeys)}).encode(),
+        )
+    except HTTPError as err:
+        if err.code in {400, 404}:
+            return {}  # no InChIKey was found
+        raise
+
+    result: dict[str, list[str]] = defaultdict(list)
+    for entry in properties:
+        if entry.get("InChIKey"):
+            result[entry["InChIKey"]].append(str(entry["CID"]))
+    return result
 
 
 def _get_cid_for_smiles(smiles: str, n_retries: int, verbosity: int) -> str | None:
     """
     Get PubChem CID from SMILES, or None if molecule cannot be found.
     """
-    if verbosity > 0:
-        print(smiles)
-    url = f"https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles/{quote(smiles)}/cids/JSON"
-
-    response = None
-    trial = 0
-    while trial < n_retries:
-        try:
-            response = requests.get(url, timeout=20)
-            response_status = response.status_code
-            if response_status != 200 and verbosity > 0:
-                warnings.warn(
-                    f"PUG error for URL {url}, status code {response_status}, description: {response.text}"
-                )
-
-            if response:
-                response_json = response.json()
-                cid = response_json["IdentifierList"]["CID"][0]
-                cid = str(cid) if cid else None
-                return cid
-            else:
-                trial += 1
-
-        except (requests.exceptions.Timeout, requests.exceptions.RequestException):
-            time.sleep(1)
-            trial += 1
-        except (KeyError, ValueError):
+    # pass SMILES as a query argument, since "/" is not allowed in the URL path
+    url = f"{_PUG_URL}/smiles/cids/JSON?{urlencode({'smiles': smiles})}"
+    try:
+        cid = _request_json(
+            url,
+            parse=lambda response: response["IdentifierList"]["CID"][0],
+            n_retries=n_retries,
+        )
+    except HTTPError as err:
+        if err.code in {400, 404}:
+            # invalid or unknown molecule
+            if verbosity > 0:
+                warnings.warn(f"PubChem could not find {smiles}, status {err.code}")
             return None
-    raise RuntimeError("CID could not be downloaded in {n_retries} retries")
+        raise
+    return str(cid) if cid else None
 
 
-def _get_earliest_publication_date(cid: str | None, n_retries: int) -> int | None:
+def _get_earliest_publication_years(
+    cids: Sequence[str], n_retries: int
+) -> dict[str, int]:
     """
-    Get the date of the earliest publication from PubChem where a given molecule appears.
-    There are molecules without publications, for which we return None.
+    Get the year of the earliest publication from PubChem for each CID. Molecules
+    without publications are omitted.
+
+    Publications for all molecules are sorted by date, and we get the earliest ones.
+    Molecules found there are then removed, and we repeat this for the remaining ones.
     """
-    if not cid:
-        return None
+    years: dict[str, int] = {}
+    remaining = set(cids)
 
-    query = {
-        "download": "*",
-        "collection": "literature",
-        "where": {"ands": [{"cid": str(cid)}]},
-        "order": ["articlepubdate,asc"],
-        "start": 0,
-        "limit": 3,  # fetch a few, just in case
-        "downloadfilename": f"pubchem_cid_{cid}_literature",
-        "nullatbottom": 1,
-    }
-    base_url = "https://pubchem.ncbi.nlm.nih.gov/sdq/sdqagent.cgi"
-    params = {"infmt": "json", "outfmt": "json", "query": json.dumps(query)}
+    while remaining:
+        query = {
+            "select": "articlepubdate",
+            "collection": "literature",
+            "where": {"ands": [{"cid": ",".join(sorted(remaining))}]},
+            "order": ["articlepubdate,asc"],
+            "start": 0,
+            "limit": _MAX_PUBLICATIONS,
+            "nullatbottom": 1,
+        }
+        params = {"infmt": "json", "outfmt": "json", "query": json.dumps(query)}
+        rows = _request_json(
+            f"{_LITERATURE_URL}?{urlencode(params)}",
+            parse=lambda response: response["SDQOutputSet"][0]["rows"],
+            n_retries=n_retries,
+        )
 
-    def get_publication_date(response: list[dict]) -> int | None:
-        article_pub_date = None
-        for entry in response:
-            if "articlepubdate" in entry:
-                return int(entry["articlepubdate"][:4])  # get year of publication
-        return article_pub_date
+        # rows are sorted by date, so the first one for each molecule is the earliest
+        num_found = len(years)
+        for row in rows:
+            if row.get("articlepubdate"):
+                year = int(row["articlepubdate"][:4])
+                for cid in row["matches"].split("|"):
+                    years.setdefault(cid, year)
 
-    trial = 0
-    while trial < n_retries:
+        remaining -= years.keys()
+        if len(rows) < _MAX_PUBLICATIONS or len(years) == num_found:
+            break  # no more publications with dates
+
+    return years
+
+
+def _request_json(
+    url: str,
+    parse: Callable[[Any], Any],
+    n_retries: int,
+    data: bytes | None = None,
+) -> Any:
+    """
+    Send request to PubChem and parse JSON response, retrying if server is overloaded
+    or network is unstable. Client errors, e.g. molecule not found, are raised as
+    ``HTTPError`` without retrying.
+    """
+    error: Exception | None = None
+    for _ in range(n_retries):
+        _wait_for_rate_limit()
         try:
-            response = requests.get(base_url, params=params, timeout=10)
-            status_code = response.status_code
-            response = response.json()
+            with urlopen(url, data=data, timeout=30) as response:  # noqa: S310
+                return parse(json.load(response))
+        except HTTPError as err:
+            if err.code < 500 and err.code != 429:
+                raise
+            error = err
+        except (OSError, HTTPException, ValueError, KeyError, IndexError) as err:
+            # network error, timeout, or malformed response
+            error = err
+        time.sleep(1)
 
-            if status_code != 200:
-                trial += 1
-                continue
+    raise RuntimeError(
+        f"PubChem request failed after {n_retries} retries, last error: {error!r}"
+    ) from error
 
-            if isinstance(response, list) and len(response) >= 1:
-                date = get_publication_date(response)
-                return date
-            else:
-                # most probably "Server too busy" error
-                time.sleep(1)
 
-        except requests.ConnectionError:
-            # most probably unstable PubChem network
-            time.sleep(1)
-        except requests.exceptions.Timeout:
-            time.sleep(1)
-        trial += 1
-
-    return None
+def _wait_for_rate_limit() -> None:
+    global _last_request_time  # noqa: PLW0603
+    with _request_lock:
+        wait_time = _last_request_time + _MIN_REQUEST_INTERVAL - time.monotonic()
+        if wait_time > 0:
+            time.sleep(wait_time)
+        _last_request_time = time.monotonic()

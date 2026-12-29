@@ -48,21 +48,21 @@ def main():
 
 def skfp_kr(smiles_list: list[str]) -> None:
     """
-    Klekota-Roth fingerprint (optimized scikit-fingerprints implementation)
+    Klekota-Roth fingerprint (optimized scikit-fingerprints implementation).
     """
     KlekotaRothFingerprint(n_jobs=NUM_THREADS).transform(smiles_list)
 
 
 def naive_skfp_kr(smiles_list: list[str]) -> None:
     """
-    Klekota-Roth fingerprint (naive scikit-fingerprints implementation)
+    Klekota-Roth fingerprint (naive scikit-fingerprints implementation).
     """
     NaiveSkfpKlekotaRothFingerprint(n_jobs=NUM_THREADS).transform(smiles_list)
 
 
 def cdk_kr(smiles_list: list[str]) -> None:
     """
-    Klekota-Roth fingerprint (CDK implementation)
+    Klekota-Roth fingerprint (CDK implementation).
     """
     mols = [Chem.MolFromSmiles(smiles) for smiles in smiles_list]
     CDK(fingerprint=FPType.KRFP).calculate(mols, show_banner=False, njobs=NUM_THREADS)
