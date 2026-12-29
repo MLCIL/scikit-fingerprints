@@ -4,7 +4,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
-from rdkit.Chem import Mol, MolFromSmiles, RenumberAtoms, SmilesParserParams
+from rdkit.Chem import (
+    Mol,
+    MolFromSmiles,
+    MolToRandomSmilesVect,
+    RenumberAtoms,
+    SmilesParserParams,
+)
 from rdkit.Chem.rdchem import Bond
 
 from skfp.fingerprints._optimized_mordred.descriptors.information_content import (
@@ -110,10 +116,12 @@ def test_modified_information_content_of_isotopes_matches_mordred(smiles):
     # agrees with the atomic mass of the class's atoms, or, for a class mixing
     # isotopes, with the atomic weight of their element
     mordred = pytest.importorskip("mordred")
+    # a submodule, which importing mordred alone does not load
+    information_content = pytest.importorskip("mordred.InformationContent")
 
     mol = MolFromSmiles(smiles)
     calculator = mordred.Calculator(
-        [mordred.InformationContent.ModifiedIC(o) for o in range(6)]
+        [information_content.ModifiedIC(o) for o in range(6)]
     )
     expected = [float(value) for value in calculator(mol)]
 
@@ -136,3 +144,15 @@ def test_modified_information_content_does_not_depend_on_atom_order(mol):
         _modified_information_content(mol),
         rtol=1e-6,
     )
+
+
+@pytest.mark.parametrize("smiles", ["BrC1CCCC1", "CC1CC1", "C1CC2CCC1C2"])
+def test_information_content_does_not_depend_on_bond_order(smiles):
+    # in an odd ring two bonded atoms can lie equally far from the root, see
+    # https://github.com/JacksonBurns/mordred-community/issues/28
+    mol = MolFromSmiles(smiles)
+    expected = list(_calc(mol).values())
+
+    for random_smiles in MolToRandomSmilesVect(mol, 25, randomSeed=0):
+        actual = list(_calc(MolFromSmiles(random_smiles)).values())
+        assert_allclose(actual, expected, rtol=1e-6, err_msg=random_smiles)

@@ -45,7 +45,7 @@ documentation = "https://scikit-fingerprints.readthedocs.io/latest"
 
 [project.optional-dependencies]
 mordredcommunity = [
-    "mordredcommunity>=2.0.0,<3",
+    "mordredcommunity>=2.1.0,<3",
 ]
 neural = [
     "torch>=2.0.0",

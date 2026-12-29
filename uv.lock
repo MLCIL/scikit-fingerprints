@@ -3659,7 +3659,7 @@ requires-dist = [
     { name = "e3fp", specifier = ">=1.2.6,<2" },
     { name = "huggingface-hub", specifier = ">=0.20.0,<2" },
     { name = "joblib", specifier = ">=1.3.0,<2" },
-    { name = "mordredcommunity", marker = "extra == 'mordredcommunity'", specifier = ">=2.0.0,<3" },
+    { name = "mordredcommunity", marker = "extra == 'mordredcommunity'", specifier = ">=2.1.0,<3" },
     { name = "numpy", specifier = ">=2.0.0,<3" },
     { name = "pandas", specifier = ">=1.5.3,<4" },
     { name = "rdkit", specifier = ">=2024.9.5,<=2026.9.3" },
