@@ -49,10 +49,14 @@ def assert_valid_smiles_list(smiles_list: list[str], expected_length: int) -> No
 
 
 def assert_valid_mols_from_smiles(smiles_list: list[str]) -> None:
+    # process in chunks, since keeping all molecules of the largest datasets
+    # (e.g. PCBA) in memory at once exceeds RAM on CI runners
     mol_from_smiles = MolFromSmilesTransformer(n_jobs=-1)
-    mols = mol_from_smiles.transform(smiles_list)
-    assert all(isinstance(mol, Mol) for mol in mols)
-    assert all(mol.GetNumAtoms() >= 1 for mol in mols)
+    chunk_size = 20_000
+    for start in range(0, len(smiles_list), chunk_size):
+        mols = mol_from_smiles.transform(smiles_list[start : start + chunk_size])
+        assert all(isinstance(mol, Mol) for mol in mols)
+        assert all(mol.GetNumAtoms() >= 1 for mol in mols)
 
 
 def assert_valid_labels(
