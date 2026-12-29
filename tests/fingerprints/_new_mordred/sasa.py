@@ -20,7 +20,7 @@ See skfp/fingerprints/data/mordred-community_bsd_license.txt for the license tex
 """
 
 # the 5% of mordred's own SASA test, where RDKit lets FreeSASA test more points per
-# atom (2026.09.3 on); with its default of 100 some totals read up to 6% low
+# atom (since 2026.09.3); with its default of 100 some totals read up to 6% low
 _TOTAL_SASA_RTOL = 0.05 if hasattr(SASAOpts(), "shrakeRupleyNumPoints") else 0.06
 
 

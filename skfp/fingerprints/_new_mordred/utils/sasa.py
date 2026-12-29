@@ -81,7 +81,7 @@ def solvent_accessible_surface_area(
         opts = SASAOpts()
         opts.algorithm = SASAAlgorithm.ShrakeRupley
         opts.probeRadius = solvent_radius
-        # settable from RDKit 2026.09.3 on, older versions keep their 100 points
+        # settable since RDKit 2026.09.3, older versions keep their 100 points
         if hasattr(opts, "shrakeRupleyNumPoints"):
             opts.shrakeRupleyNumPoints = _SHRAKE_RUPLEY_POINTS
         CalcSASA(mol, radii.tolist(), confIdx=conformer, opts=opts)
