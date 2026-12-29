@@ -118,5 +118,5 @@ Instant similarity (iSIM):
     :nosignatures:
     :toctree: generated/
 
-    isim_tanimoto_median
+    isim_tanimoto_mean
     isim_tanimoto_std
