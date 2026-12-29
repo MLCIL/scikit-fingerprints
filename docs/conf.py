@@ -32,6 +32,17 @@ autodoc_default_options = {
     "members": "fit,fit_transform,transform",
 }
 
+
+def skip_properties(app, what, name, obj, skip, options) -> bool | None:
+    # properties are already described in "Attributes" section of class docstrings,
+    # documenting them again as members results in duplicated entries
+    return True if isinstance(obj, property) else None
+
+
+def setup(app) -> None:
+    app.connect("autodoc-skip-member", skip_properties)
+
+
 templates_path = ["_templates"]
 exclude_patterns = [
     "**.ipynb_checkpoints",
