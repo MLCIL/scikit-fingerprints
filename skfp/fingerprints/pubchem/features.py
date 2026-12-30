@@ -623,6 +623,9 @@ DETAILED_ATOM_NEIGHBORHOODS = [
     "[#7](-,:[#8])(=,:[#8])",
     "[#15](-,:[#8])(=,:[#8])",
     "[#16](-,:[#6])(=,:[#8])",
+    # bit 458: PubChem also sets this for S(=O)(=O) without any single S-O bond, e.g. in
+    # sulfones and sulfonamides; we follow the specification, since this distinguishes
+    # them from sulfonic acids and their esters
     "[#16](-,:[#8])(=,:[#8])",
     "[#16](=,:[#8])(=,:[#8])",
 ]
@@ -1049,6 +1052,8 @@ COMPLEX_SMARTS_PATTERNS = [
     "[#16][#6]1[#6](Cl)[#6][#6][#6]1",
     "[#16][#6]1[#6](Br)[#6][#6][#6]1",
     "[#7][#6]1[#6]([#7])[#6][#6][#6]1",
+    # bit 876: 4-membered ring is not a typo here, both PubChem specification and API
+    # use it, even though neighboring patterns are 5-membered rings
     "[#7][#6]1[#6](Cl)[#6][#6]1",
     "[#7][#6]1[#6](Br)[#6][#6][#6]1",
     "Cl[#6]1[#6](Cl)[#6][#6][#6]1",
