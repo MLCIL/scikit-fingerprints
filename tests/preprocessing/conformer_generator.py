@@ -19,7 +19,8 @@ def test_conformer_generator(smallest_mols_list):
 
 
 def test_conformer_generator_impossible():
-    # norborane has such a weird chemistry that it always fails
+    # norbornane with stereo tags that describe an impossible bridgehead
+    # geometry, always fails
     mol_from_smiles = MolFromSmilesTransformer()
     mols = mol_from_smiles.transform(["C1C[C@@H]2C[C@@H]1CC2"])
 
@@ -149,7 +150,8 @@ def test_conformer_generator_unsupported_force_field_ignored(num_conformers, err
 
 
 def test_conformer_generator_error_handling(smallest_mols_list):
-    # last molecule, norborane, has such a weird chemistry that it always fails
+    # last molecule, norbornane with stereo tags that describe an impossible
+    # bridgehead geometry, always fails
     mol_from_smiles = MolFromSmilesTransformer()
     mols = mol_from_smiles.transform(
         ["O", "CC", "[C-]#N", "CC=O", "C1C[C@@H]2C[C@@H]1CC2"]
