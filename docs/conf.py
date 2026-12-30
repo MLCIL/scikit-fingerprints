@@ -5,6 +5,9 @@ import sys
 
 # make sure that the project root directory is in path
 sys.path.insert(0, os.path.abspath(".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from github_link import make_linkcode_resolve
 
 # -- Project information -----------------------------------------------------
 
@@ -21,9 +24,19 @@ extensions = [
     "sphinx.ext.doctest",
     "sphinx.ext.napoleon",
     "sphinx.ext.intersphinx",
+    "sphinx.ext.linkcode",
     "sphinx_copybutton",
     "nbsphinx",
 ]
+
+linkcode_resolve = make_linkcode_resolve(
+    "skfp",
+    (
+        "https://github.com/MLCIL/scikit-fingerprints/"
+        "blob/{revision}/"
+        "{package}/{path}#L{lineno}"
+    ),
+)
 
 autodoc_mock_imports = ["torch", "chemprop"]
 
