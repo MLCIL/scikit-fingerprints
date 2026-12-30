@@ -378,11 +378,11 @@ class MACCSFingerprint(BaseFingerprintTransformer):
     RDKit, but is computed independently, by thresholding substructure counts.
     Note that full public definitions are not available, and packages differ [2]_.
 
-    The only difference from RDKit is the number of features, because it adds an artificial 0th feature with
-    all zeros, to simulate 1-based indexing [3]_. We use exactly 166 features, removing
-    said constant feature. First feature is also always zero, since it means "ISOTOPE",
-    not supported by RDKit. Consider removing them before to further processing, e.g.
-    using ``VarianceThreshold``.
+    The only difference from RDKit is the number of features. RDKit adds an artificial
+    0th feature with all zeros, to simulate 1-based indexing [3]_. We use exactly 166
+    features, removing said constant feature. First feature is also always zero, since
+    it means "ISOTOPE", not supported by RDKit. Consider removing them before to further
+    processing, e.g. using ``VarianceThreshold``.
 
     Count variant is an original one. It counts substructures instead of only checking
     for their existence. It also has fewer features, because RDKit MACCS has separate
