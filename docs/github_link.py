@@ -56,6 +56,10 @@ def _linkcode_resolve(domain, info, package, url_fmt, revision):
         fn = os.path.relpath(fn, start=os.path.dirname(__import__(package).__file__))
     except ValueError:
         return None
+    # Methods inherited from other packages are not part of this repository.
+    if fn == os.pardir or fn.startswith(os.pardir + os.sep) or os.path.isabs(fn):
+        return None
+    fn = fn.replace(os.sep, "/")
 
     try:
         lineno = inspect.getsourcelines(obj)[1]
