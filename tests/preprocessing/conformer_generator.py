@@ -5,6 +5,7 @@ import pytest
 from numpy.testing import assert_array_equal, assert_equal
 from rdkit.Chem import AddHs, MolFromSmiles
 from rdkit.Chem.PropertyMol import PropertyMol
+from rdkit.Chem.rdDistGeom import KDG, EmbedMolecule, ETKDGv3
 
 from skfp.preprocessing import ConformerGenerator, MolFromSmilesTransformer
 
@@ -17,16 +18,36 @@ def test_conformer_generator(smallest_mols_list):
     assert all(mol.HasProp("conf_id") for mol in mols_with_confs)
 
 
-def test_conformer_generator_too_few_tries():
-    # this molecule has hard conformers, requiring many tries
+def test_conformer_generator_impossible():
+    # norbornane with stereo tags that describe an impossible bridgehead
+    # geometry, always fails
     mol_from_smiles = MolFromSmilesTransformer()
-    mols = mol_from_smiles.transform(["C1C2CC3C1C1CN3C21"])
+    mols = mol_from_smiles.transform(["C1C[C@@H]2C[C@@H]1CC2"])
 
     conf_gen = ConformerGenerator(suppress_warnings=True, max_gen_attempts=10)
     with pytest.raises(ValueError) as exc_info:
         conf_gen.transform(mols)
 
     assert "Could not generate conformer for" in str(exc_info)
+
+
+@pytest.mark.parametrize(
+    "smiles",
+    # benzyne, cyclobutyne, cyclopentyne
+    ["c1ccc#cc1", "C1CC#C1", "C1CC#CC1"],
+)
+def test_conformer_generator_fallback(smiles):
+    # strained triple bond in a small ring, only the last fallback (plain DG) works
+    mol = MolFromSmiles(smiles)
+    conf_gen = ConformerGenerator(max_gen_attempts=10)
+
+    for embed_params in [ETKDGv3(), KDG()]:
+        conf_gen._set_common_embed_params(embed_params)
+        assert_equal(EmbedMolecule(AddHs(mol), embed_params), -1)
+
+    mol_with_conf = conf_gen.transform([mol])[0]
+    assert_equal(mol_with_conf.GetNumConformers(), 1)
+    assert mol_with_conf.GetIntProp("conf_id") != -1
 
 
 def test_conformer_generator_with_hydrogens(smallest_mols_list):
@@ -129,23 +150,26 @@ def test_conformer_generator_unsupported_force_field_ignored(num_conformers, err
 
 
 def test_conformer_generator_error_handling(smallest_mols_list):
-    # last molecule has hard conformers, requiring many tries
+    # last molecule, norbornane with stereo tags that describe an impossible
+    # bridgehead geometry, always fails
     mol_from_smiles = MolFromSmilesTransformer()
-    mols = mol_from_smiles.transform(["O", "CC", "[C-]#N", "CC=O", "C1C2CC3C1C1CN3C21"])
+    mols = mol_from_smiles.transform(
+        ["O", "CC", "[C-]#N", "CC=O", "C1C[C@@H]2C[C@@H]1CC2"]
+    )
     y = np.zeros(len(mols))
 
-    conf_gen = ConformerGenerator(max_gen_attempts=100, errors="raise", n_jobs=-1)
+    conf_gen = ConformerGenerator(max_gen_attempts=10, errors="raise", n_jobs=-1)
     with pytest.raises(ValueError) as exc_info:
         conf_gen.transform_x_y(mols, y)
     assert "Could not generate conformer for" in str(exc_info)
 
-    conf_gen = ConformerGenerator(max_gen_attempts=100, errors="filter", n_jobs=-1)
+    conf_gen = ConformerGenerator(max_gen_attempts=10, errors="filter", n_jobs=-1)
     mols_conf, y_conf = conf_gen.transform_x_y(mols, y)
     assert all(mol.HasProp("conf_id") for mol in mols_conf)
     assert_equal(len(mols_conf), len(y_conf))
     assert_equal(len(mols_conf), len(mols) - 1)
 
-    conf_gen = ConformerGenerator(max_gen_attempts=100, errors="ignore", n_jobs=-1)
+    conf_gen = ConformerGenerator(max_gen_attempts=10, errors="ignore", n_jobs=-1)
     mols_conf, y_conf = conf_gen.transform_x_y(mols, y)
     assert all(mol.HasProp("conf_id") for mol in mols_conf)
     assert_equal(mols_conf[-1].GetIntProp("conf_id"), -1)
