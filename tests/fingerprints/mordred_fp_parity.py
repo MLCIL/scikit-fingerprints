@@ -11,7 +11,7 @@ from tests.fingerprints._optimized_mordred.utils import _MORDRED_NAMES
 """
 Comparisons of the optimized implementation with mordredcommunity.
 
-Reference values were generated with mordredcommunity 2.0.7 and RDKit 2026.3.5 by
+Reference values were generated with mordredcommunity 2.1.0 and RDKit 2026.3.5 by
 scripts/generate_mordred_references.py, and stored at ./data/mordred_fp.parquet, with a
 row per molecule and a column per descriptor. Conformers are stored there too, since
 generated ones can differ between platforms and RDKit versions.
