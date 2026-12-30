@@ -71,19 +71,24 @@ def test_pharmacophore_bit_3D_fingerprint(mols_conformers_list):
     assert np.all(np.isin(X_skfp, [0, 1]))
 
 
-def test_pharmacophore_count_fingerprint(smallest_smiles_list, smallest_mols_list):
-    pharmacophore_fp = PharmacophoreFingerprint(variant="folded", count=True, n_jobs=-1)
+@pytest.mark.parametrize("variant", ["raw_bits", "folded"])
+def test_pharmacophore_count_fingerprint(
+    variant, smallest_smiles_list, smallest_mols_list
+):
+    pharmacophore_fp = PharmacophoreFingerprint(variant=variant, count=True, n_jobs=-1)
     X_skfp = pharmacophore_fp.transform(smallest_smiles_list)
 
     X_rdkit = pharmacophore_fp._hash_fingerprint_bits(
         _get_rdkit_pharmacophore_fp(smallest_mols_list, count=True),
-        fp_size=pharmacophore_fp.fp_size,
+        fp_size=pharmacophore_fp.n_features_out,
         count=True,
         sparse=False,
     )
 
     assert_equal(X_skfp, X_rdkit)
-    assert_equal(X_skfp.shape, (len(smallest_smiles_list), pharmacophore_fp.fp_size))
+    assert_equal(
+        X_skfp.shape, (len(smallest_smiles_list), pharmacophore_fp.n_features_out)
+    )
     assert X_skfp.dtype == np.uint32
     assert np.all(X_skfp >= 0)
 
@@ -171,23 +176,26 @@ def test_pharmacophore_bit_3D_sparse_fingerprint(mols_conformers_list):
     assert np.all(X_skfp.data == 1)
 
 
+@pytest.mark.parametrize("variant", ["raw_bits", "folded"])
 def test_pharmacophore_count_sparse_fingerprint(
-    smallest_smiles_list, smallest_mols_list
+    variant, smallest_smiles_list, smallest_mols_list
 ):
     pharmacophore_fp = PharmacophoreFingerprint(
-        variant="folded", count=True, sparse=True, n_jobs=-1
+        variant=variant, count=True, sparse=True, n_jobs=-1
     )
     X_skfp = pharmacophore_fp.transform(smallest_smiles_list)
 
     X_rdkit = pharmacophore_fp._hash_fingerprint_bits(
         _get_rdkit_pharmacophore_fp(smallest_mols_list, count=True),
-        fp_size=pharmacophore_fp.fp_size,
+        fp_size=pharmacophore_fp.n_features_out,
         count=True,
         sparse=True,
     )
 
     assert_equal(X_skfp.data, X_rdkit.data)
-    assert_equal(X_skfp.shape, (len(smallest_smiles_list), pharmacophore_fp.fp_size))
+    assert_equal(
+        X_skfp.shape, (len(smallest_smiles_list), pharmacophore_fp.n_features_out)
+    )
     assert X_skfp.dtype == np.uint32
     assert np.all(X_skfp.data > 0)
 

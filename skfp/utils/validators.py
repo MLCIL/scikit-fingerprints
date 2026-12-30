@@ -3,7 +3,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
-from rdkit.Chem import Mol, MolFromInchi, MolFromSmiles, MolToSmiles
+from rdkit.Chem import Mol, MolFromInchi, MolFromSmiles, MolToSmiles, RemoveHs
 from rdkit.Chem.PropertyMol import PropertyMol
 from scipy.sparse import csr_array
 from sklearn.utils import check_array, check_consistent_length
@@ -102,11 +102,25 @@ def get_conf_id(mol: Mol) -> int:
     the ID of the first available conformer, which RDKit sets automatically.
 
     Assumes that at least one conformation is available. Ensure this by calling
-    require_mols_with_conformations().
+    require_mols_with_conformations(). Raises ValueError if ``"conf_id"`` names none
+    of the conformers.
     """
-    if mol.HasProp("conf_id"):
-        return mol.GetIntProp("conf_id")
-    return mol.GetConformer().GetId()
+    if not mol.HasProp("conf_id"):
+        return mol.GetConformer().GetId()
+
+    conf_id = mol.GetIntProp("conf_id")
+    # a lookup by id is far cheaper than listing the conformers, and takes a negative
+    # id as the default conformer, as the 3D computations do
+    try:
+        mol.GetConformer(conf_id)
+    except ValueError:
+        conf_ids = [conf.GetId() for conf in mol.GetConformers()]
+        smiles = MolToSmiles(RemoveHs(mol, sanitize=False))
+        raise ValueError(
+            f"conf_id {conf_id} names none of the conformers of {smiles}, "
+            f"whose ids are {conf_ids}"
+        ) from None
+    return conf_id
 
 
 def require_strings(X: Sequence[Any]) -> None:

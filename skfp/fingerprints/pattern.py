@@ -7,7 +7,7 @@ from scipy.sparse import csr_array
 from sklearn.utils._param_validation import Interval
 
 from skfp.bases import BaseFingerprintTransformer
-from skfp.utils import ensure_mols
+from skfp.utils import bit_vectors_to_array, ensure_mols
 
 
 class PatternFingerprint(BaseFingerprintTransformer):
@@ -158,7 +158,4 @@ class PatternFingerprint(BaseFingerprintTransformer):
             for mol in X
         ]
 
-        if self.sparse:
-            return csr_array(X, dtype=np.uint8)
-        else:
-            return np.array(X, dtype=np.uint8)
+        return bit_vectors_to_array(X, sparse=self.sparse)

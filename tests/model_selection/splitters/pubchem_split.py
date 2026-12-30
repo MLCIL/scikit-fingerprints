@@ -1,4 +1,9 @@
+import json
+import time
+from io import BytesIO
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 import pytest
@@ -8,15 +13,24 @@ from rdkit.Chem import Mol
 
 from skfp.model_selection.splitters.pubchem_split import (
     _get_cid_for_smiles,
-    _get_earliest_publication_date,
+    _get_cids_for_inchikeys,
+    _get_earliest_publication_years,
+    _get_pubchem_years,
     pubchem_train_test_split,
     pubchem_train_valid_test_split,
 )
 
 
-@pytest.fixture
-def get_none() -> None:
-    return None
+def _response(content) -> BytesIO:
+    return BytesIO(json.dumps(content).encode())
+
+
+def _publications(rows: list[dict]) -> BytesIO:
+    return _response({"SDQOutputSet": [{"rows": rows}]})
+
+
+def _http_error(code: int, content) -> HTTPError:
+    return HTTPError("https://example.com", code, "error", {}, _response(content))  # type: ignore[arg-type]
 
 
 @pytest.fixture
@@ -40,21 +54,19 @@ def varied_mols_years() -> list[int | None]:
     return [1860, 1985, 1851, 1851, None, 1983, 1863, 1979, 1882, 1983]
 
 
-@patch("skfp.model_selection.splitters.pubchem_split.requests.get")
+@patch("skfp.model_selection.splitters.pubchem_split.urlopen")
 def test_get_cid_for_smiles_with_proper_smiles(mock):
     proper_smiles = "Cc1cc(cc(c1)Oc2ccc(cc2Br)Cc3c4ccnnc4[nH]n3)C#N"
-    mock.return_value.status_code = 200
-    mock.return_value.json.return_value = {"IdentifierList": {"CID": [25058138]}}
+    mock.return_value = _response({"IdentifierList": {"CID": [25058138]}})
 
     cid = _get_cid_for_smiles(proper_smiles, 1, verbosity=0)
     assert_equal(cid, "25058138")
 
 
-@patch("skfp.model_selection.splitters.pubchem_split.requests.get")
+@patch("skfp.model_selection.splitters.pubchem_split.urlopen")
 def test_get_cid_for_smiles_with_wrong_smiles(mock):
     smiles_that_cannot_be_standarized = "c1ccccc12cCc4"
-    mock.return_value.status_code = 400
-    mock.return_value.json.return_value = {
+    fault = {
         "Fault": {
             "Code": "PUGREST.BadRequest",
             "Message": "Unable to standardize the given structure...",
@@ -63,39 +75,147 @@ def test_get_cid_for_smiles_with_wrong_smiles(mock):
             ],
         }
     }
+    mock.side_effect = _http_error(400, fault)
 
     cid = _get_cid_for_smiles(smiles_that_cannot_be_standarized, 1, verbosity=0)
     assert cid is None
 
 
-@patch("skfp.model_selection.splitters.pubchem_split.requests.get")
+@patch("skfp.model_selection.splitters.pubchem_split.urlopen")
 def test_get_cid_for_smiles_with_no_existing_smiles(mock):
     smiles_not_exists = "C[Fe](C)(C)OC(C)=O"
-    mock.return_value.status_code = 200
-    mock.return_value.json.return_value = {"IdentifierList": {"CID": [0]}}
+    mock.return_value = _response({"IdentifierList": {"CID": [0]}})
 
     cid = _get_cid_for_smiles(smiles_not_exists, 1, verbosity=0)
     assert cid is None
 
 
-@patch("skfp.model_selection.splitters.pubchem_split.requests.get")
-def test_get_earliest_publication_date_proper_cid(mock):
-    proper_cid = "24261"
-    mock_response = [{"pclid": "204154486", "articlepubdate": "1833-11"}]
-    mock.return_value.status_code = 200
-    mock.return_value.json.return_value = mock_response
+@patch("skfp.model_selection.splitters.pubchem_split.time.sleep")
+@patch("skfp.model_selection.splitters.pubchem_split.urlopen")
+def test_get_cid_for_smiles_retries(mock, mock_sleep):
+    mock.side_effect = [
+        _http_error(503, {}),
+        URLError("no network"),
+        TimeoutError(),
+        BytesIO(b"not a JSON"),
+        _response({"IdentifierList": {"CID": [702]}}),
+    ]
+    assert_equal(_get_cid_for_smiles("CCO", 5, verbosity=0), "702")
+    assert_equal(mock.call_count, 5)
 
-    year = _get_earliest_publication_date(proper_cid, 1)
-    assert_equal(year, 1833)
+
+@patch("skfp.model_selection.splitters.pubchem_split.time.sleep")
+@patch("skfp.model_selection.splitters.pubchem_split.urlopen")
+def test_get_cid_for_smiles_retries_exceeded(mock, mock_sleep):
+    mock.side_effect = URLError("no network")
+    with pytest.raises(RuntimeError, match="after 2 retries, last error.*no network"):
+        _get_cid_for_smiles("CCO", 2, verbosity=0)
 
 
-@patch("skfp.model_selection.splitters.pubchem_split.requests.get")
-def test_get_earliest_publication_date_none_cid(mock, get_none):
-    mock.return_value.status_code = 200
-    mock.return_value.json.return_value = {}
+@patch("skfp.model_selection.splitters.pubchem_split.urlopen")
+def test_get_cids_for_inchikeys(mock):
+    properties = [
+        {"CID": 1, "InChIKey": "A"},
+        {"CID": 2, "InChIKey": "B"},
+        {"CID": 3, "InChIKey": "B"},
+    ]
+    mock.return_value = _response({"PropertyTable": {"Properties": properties}})
+    assert_equal(
+        _get_cids_for_inchikeys(["A", "B", "C"], 1), {"A": ["1"], "B": ["2", "3"]}
+    )
 
-    year = _get_earliest_publication_date(get_none, 1)
-    assert year is None
+    mock.side_effect = _http_error(404, {})
+    assert_equal(_get_cids_for_inchikeys(["C"], 1), {})
+
+
+@patch("skfp.model_selection.splitters.pubchem_split.urlopen")
+def test_get_earliest_publication_years(mock):
+    rows: list[dict] = [
+        {"articlepubdate": "1833-11", "matches": "1"},
+        {"articlepubdate": "1900", "matches": "1|2"},
+        {"articlepubdate": None, "matches": "3"},
+    ]
+    mock.return_value = _publications(rows)
+    assert_equal(
+        _get_earliest_publication_years(["1", "2", "3", "4"], 1), {"1": 1833, "2": 1900}
+    )
+
+
+@patch("skfp.model_selection.splitters.pubchem_split._MAX_PUBLICATIONS", 2)
+@patch("skfp.model_selection.splitters.pubchem_split.urlopen")
+def test_get_earliest_publication_years_multiple_rounds(mock):
+    mock.side_effect = [
+        _publications([{"articlepubdate": "1833", "matches": "1"}] * 2),
+        _publications([{"articlepubdate": "1950", "matches": "2"}]),
+    ]
+    assert_equal(_get_earliest_publication_years(["1", "2"], 1), {"1": 1833, "2": 1950})
+    # molecules already found should not be requested again
+    query = json.loads(parse_qs(urlparse(mock.call_args.args[0]).query)["query"][0])
+    assert_equal(query["where"], {"ands": [{"cid": "2"}]})
+
+
+@patch("skfp.model_selection.splitters.pubchem_split.time.sleep")
+@patch("skfp.model_selection.splitters.pubchem_split.urlopen")
+def test_get_earliest_publication_years_retries(mock, mock_sleep):
+    mock.side_effect = [
+        _http_error(503, {}),
+        TimeoutError(),
+        _response({"error": "Server too busy"}),
+        _publications([{"articlepubdate": "1833-11", "matches": "24261"}]),
+    ]
+    assert_equal(_get_earliest_publication_years(["24261"], 4), {"24261": 1833})
+
+
+@patch("skfp.model_selection.splitters.pubchem_split.urlopen")
+def test_get_earliest_publication_years_client_error(mock):
+    mock.side_effect = _http_error(404, {})
+    with pytest.raises(HTTPError):
+        _get_earliest_publication_years(["24261"], 1)
+
+
+@patch("skfp.model_selection.splitters.pubchem_split.urlopen")
+def test_get_pubchem_years(mock):
+    # ethanol is found by InChIKey, benzene is ambiguous, methane is unknown
+    def respond(url, data=None, timeout=None):
+        if "inchikey" in url:
+            keys = {
+                702: "LFQSCWFLJHTTHZ-UHFFFAOYSA-N",
+                241: "UHOVQNZJYSORNB-UHFFFAOYSA-N",
+                999: "UHOVQNZJYSORNB-UHFFFAOYSA-N",
+            }
+            properties = [{"CID": cid, "InChIKey": key} for cid, key in keys.items()]
+            return _response({"PropertyTable": {"Properties": properties}})
+        if "smiles" in url:
+            cid = 241 if url.endswith("c1ccccc1") else 0
+            return _response({"IdentifierList": {"CID": [cid]}})
+        return _publications(
+            [
+                {"articlepubdate": "1851", "matches": "702"},
+                {"articlepubdate": "1860", "matches": "241"},
+            ]
+        )
+
+    mock.side_effect = respond
+    years = _get_pubchem_years(["CCO", "c1ccccc1", "C", "CCO"], 2, 1, 0)
+    assert_equal(years, [1851, 1860, None, 1851])
+    # InChIKeys batch, 2 separate SMILES, publications batch
+    assert_equal(mock.call_count, 4)
+
+
+@patch("skfp.model_selection.splitters.pubchem_split.urlopen")
+def test_requests_rate_limit(mock):
+    mock.side_effect = [_publications([]) for _ in range(4)]
+    start = time.monotonic()
+    for _ in range(4):
+        _get_earliest_publication_years(["1"], 1)
+    assert time.monotonic() - start >= 0.55
+
+
+@patch("skfp.model_selection.splitters.pubchem_split.urlopen")
+def test_get_cid_for_smiles_escapes_smiles(mock):
+    mock.return_value = _response({"IdentifierList": {"CID": [62695]}})
+    assert_equal(_get_cid_for_smiles("C/C=C/C#N", 1, verbosity=0), "62695")
+    assert mock.call_args.args[0].endswith("?smiles=C%2FC%3DC%2FC%23N")
 
 
 @patch("skfp.model_selection.splitters.pubchem_split._get_pubchem_years")

@@ -1,7 +1,7 @@
 include = [
     "pyproject.toml",
-    "benchmarking/**/*.ipynb",
-    "examples/**/*.py",
+    "benchmarking/**/*.py",
+    "examples/**/*.ipynb",
     "skfp/**/*.py",
     "tests/**/*.py",
 ]

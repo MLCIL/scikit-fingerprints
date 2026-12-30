@@ -379,7 +379,9 @@ class MAPFingerprint(BaseFingerprintTransformer):
         if hashed_shinglings.size == 0:
             return np.zeros(self.fp_size, dtype=np.uint32)
 
-        rng = np.random.default_rng(check_random_state(self.random_state))
+        rng = np.random.default_rng(
+            check_random_state(self.random_state)._bit_generator
+        )
 
         # Generate permutation parameters:
         # h_i(x) = (a_i * x + b_i) mod P

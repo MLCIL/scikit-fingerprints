@@ -1,7 +1,6 @@
 import inspect
 import pickle
 from collections.abc import Sequence
-from functools import partial
 
 import numpy as np
 import pytest
@@ -144,10 +143,9 @@ def run_checks(fp_name: str, fp_obj: BaseFingerprintTransformer):
     ]
     for check in checks:
         try:
-            check = partial(check, fp_name)
-            check(fp_obj)
+            check(fp_name, fp_obj)
         except Exception:
-            print(f"\n{fp_name} failed check {check.func.__name__}")
+            print(f"\n{fp_name} failed check {check.__name__}")
             raise
 
 

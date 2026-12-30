@@ -14,6 +14,8 @@ from sklearn.utils.validation import (
     validate_data,
 )
 
+from skfp.utils import bit_vectors_to_array
+
 
 class MaxMinClustering(BaseEstimator, ClusterMixin):
     """
@@ -114,7 +116,9 @@ class MaxMinClustering(BaseEstimator, ClusterMixin):
         """
         super()._validate_params()
 
-        # ensure_2d=False is necessary to accept ExplicitBitVect
+        if isinstance(X, (list, tuple)) and X and isinstance(X[0], ExplicitBitVect):
+            X = bit_vectors_to_array(X)
+
         X = validate_data(self, X, accept_sparse=["csr"], ensure_2d=False)
         _check_n_features(self, X, reset=True)
 
@@ -169,7 +173,9 @@ class MaxMinClustering(BaseEstimator, ClusterMixin):
         """
         check_is_fitted(self)
 
-        # ensure_2d=False is necessary to accept ExplicitBitVect
+        if isinstance(X, (list, tuple)) and X and isinstance(X[0], ExplicitBitVect):
+            X = bit_vectors_to_array(X)
+
         X = validate_data(self, X, accept_sparse=["csr"], ensure_2d=False, reset=False)
         _check_n_features(self, X, reset=False)
 

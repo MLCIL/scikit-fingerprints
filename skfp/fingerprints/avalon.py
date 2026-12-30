@@ -7,7 +7,7 @@ from scipy.sparse import csr_array
 from sklearn.utils._param_validation import Interval
 
 from skfp.bases import BaseFingerprintTransformer
-from skfp.utils import ensure_mols
+from skfp.utils import bit_vectors_to_array, ensure_mols
 
 
 class AvalonFingerprint(BaseFingerprintTransformer):
@@ -136,12 +136,12 @@ class AvalonFingerprint(BaseFingerprintTransformer):
 
         if self.count:
             X = [GetAvalonCountFP(mol, nBits=self.fp_size).ToList() for mol in X]
-        else:
-            X = [GetAvalonFP(mol, nBits=self.fp_size) for mol in X]
+            if self.sparse:
+                return csr_array(X, dtype=np.uint32)
+            else:
+                return np.array(X, dtype=np.uint32)
 
-        dtype = np.uint32 if self.count else np.uint8
-
-        if self.sparse:
-            return csr_array(X, dtype=dtype)
-        else:
-            return np.array(X, dtype=dtype)
+        # binary case needs more careful conversion to NumPy/SciPy to avoid
+        # segfaults on certain version combinations
+        X = [GetAvalonFP(mol, nBits=self.fp_size) for mol in X]
+        return bit_vectors_to_array(X, sparse=self.sparse)

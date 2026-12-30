@@ -101,12 +101,12 @@ array([[ 0.,  0.,  1., ...,  0.,  0.,  0.],
 
     >>> dataset = load_tox21(as_frame=True)
     >>> dataset.head() # doctest: +ELLIPSIS, +NORMALIZE_WHITESPACE
-                                                  SMILES  NR-AR  ...  SR-MMP  SR-p53
-    0                       CCOc1ccc2nc(S(N)(=O)=O)sc2c1    0.0  ...     0.0     0.0
-    1                          CCN1C(=O)NC(c2ccccc2)C1=O    0.0  ...     0.0     0.0
-    2  CC[C@]1(O)CC[C@H]2[C@@H]3CCC4=CCCC[C@@H]4[C@H]...    NaN  ...     NaN     NaN
-    3                    CCCN(CC)C(CC)C(=O)Nc1c(C)cccc1C    0.0  ...     0.0     0.0
-    4                          CC(O)(P(=O)(O)O)P(=O)(O)O    0.0  ...     0.0     0.0
+                                                  SMILES  ...  SR-p53
+    0                       CCOc1ccc2nc(S(N)(=O)=O)sc2c1  ...     0.0
+    1                          CCN1C(=O)NC(c2ccccc2)C1=O  ...     0.0
+    2  CC[C@]1(O)CC[C@H]2[C@@H]3CCC4=CCCC[C@@H]4[C@H]...  ...     NaN
+    3                    CCCN(CC)C(CC)C(=O)Nc1c(C)cccc1C  ...     0.0
+    4                          CC(O)(P(=O)(O)O)P(=O)(O)O  ...     0.0
     ...
 
     """

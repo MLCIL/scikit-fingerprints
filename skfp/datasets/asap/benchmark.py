@@ -145,7 +145,7 @@ def load_asap_benchmark(
     ]
 
     if as_frames:
-        datasets = (
+        datasets: Iterator[tuple] = (
             (
                 dataset_name,
                 load_function(
