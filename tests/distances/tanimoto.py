@@ -8,7 +8,7 @@ from skfp.distances import (
     bulk_tanimoto_binary_similarity,
     bulk_tanimoto_count_distance,
     bulk_tanimoto_count_similarity,
-    isim_tanimoto_median,
+    isim_tanimoto_mean,
     isim_tanimoto_std,
     tanimoto_binary_distance,
     tanimoto_binary_similarity,
@@ -125,10 +125,10 @@ def test_bulk_tanimoto_second_array_count(mols_list):
         ([[1, 0], [1, 1], [0, 1]], 1 / 3),
     ],
 )
-def test_isim_tanimoto_median(X, expected):
-    assert_allclose(isim_tanimoto_median(X), expected)
-    assert_allclose(isim_tanimoto_median(np.array(X)), expected)
-    assert_allclose(isim_tanimoto_median(csr_array(X)), expected)
+def test_isim_tanimoto_mean(X, expected):
+    assert_allclose(isim_tanimoto_mean(X), expected)
+    assert_allclose(isim_tanimoto_mean(np.array(X)), expected)
+    assert_allclose(isim_tanimoto_mean(csr_array(X)), expected)
 
 
 @pytest.mark.parametrize(
@@ -167,11 +167,11 @@ def test_isim_tanimoto_std_sampling():
     assert_allclose(isim_tanimoto_std(csr_array(X), sample_size=3), expected)
 
 
-def test_isim_tanimoto_median_uint8():
+def test_isim_tanimoto_mean_uint8():
     X = np.ones((300, 256), dtype=np.uint8)
 
-    assert_allclose(isim_tanimoto_median(X), 1.0)
-    assert_allclose(isim_tanimoto_median(csr_array(X)), 1.0)
+    assert_allclose(isim_tanimoto_mean(X), 1.0)
+    assert_allclose(isim_tanimoto_mean(csr_array(X)), 1.0)
 
 
 @pytest.mark.parametrize(
@@ -185,7 +185,7 @@ def test_isim_tanimoto_median_uint8():
 )
 def test_isim_tanimoto_invalid_input(X):
     with pytest.raises(ValueError):
-        isim_tanimoto_median(X)
+        isim_tanimoto_mean(X)
 
     with pytest.raises(ValueError):
         isim_tanimoto_std(X)

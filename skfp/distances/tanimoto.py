@@ -605,12 +605,12 @@ def bulk_tanimoto_count_distance(
     {"X": ["array-like", "sparse matrix"]},
     prefer_skip_nested_validation=True,
 )
-def isim_tanimoto_median(X: list | np.ndarray | csr_array) -> float:
+def isim_tanimoto_mean(X: list | np.ndarray | csr_array) -> float:
     r"""
-    Median of Tanimoto pairwise similarities.
+    Mean of Tanimoto pairwise similarities.
 
-    Computes the approximate median of pairwise Tanimoto similarities
-    for binary fingerprints using iSIM [1]_.
+    Computes the approximate mean (average) of pairwise Tanimoto similarities
+    for binary fingerprints using iSIM [1]_, in linear time.
 
     .. math::
 
@@ -620,6 +620,11 @@ def isim_tanimoto_median(X: list | np.ndarray | csr_array) -> float:
     number of ones in column :math:`i`, and
     :math:`A = \sum_i k_i(k_i-1)/2`.
 
+    This is the mediant of all pairwise Tanimoto similarities, i.e. the sum of
+    pairwise intersection sizes divided by the sum of pairwise union sizes. It
+    approximates the arithmetic mean of pairwise similarities, and is exactly
+    equal to it when all pairs have the same union size.
+
     Parameters
     ----------
     X : ndarray or CSR sparse array
@@ -628,7 +633,7 @@ def isim_tanimoto_median(X: list | np.ndarray | csr_array) -> float:
     Returns
     -------
     similarity : float
-        Approximate median of pairwise Tanimoto similarities.
+        Approximate mean of pairwise Tanimoto similarities.
 
     References
     ----------
@@ -639,10 +644,10 @@ def isim_tanimoto_median(X: list | np.ndarray | csr_array) -> float:
 
     Examples
     --------
-    >>> from skfp.distances import isim_tanimoto_median
+    >>> from skfp.distances import isim_tanimoto_mean
     >>> import numpy as np
     >>> X = np.array([[1, 0], [1, 1], [0, 1]])
-    >>> isim_tanimoto_median(X)
+    >>> isim_tanimoto_mean(X)
     0.3333333333333333
     """
     X = ensure_binary_sparse_array(X, ensure_min_samples=2)
