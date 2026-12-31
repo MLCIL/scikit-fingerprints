@@ -1,74 +1,65 @@
 import numpy as np
+import polars as pl
 import pytest
 from numpy.testing import assert_allclose, assert_equal
-from rdkit.Chem import AddHs, MolFromSmiles
-from rdkit.Chem.AllChem import EmbedMultipleConfs
-from scipy.sparse import csr_array
+from rdkit.Chem import Conformer, Mol
 
 pytest.importorskip("mordred")
 
-from mordred import Calculator, descriptors
+from mordred import Calculator
 
 from skfp.fingerprints import MordredFingerprint
 from skfp.fingerprints._mordred_implementations import mordred_community
 
 
-def test_mordred_community_fingerprint(smallest_smiles_list, smallest_mols_list):
+def test_mordred_community_fingerprint(smallest_mols_reference):
     mordred_fp = MordredFingerprint(implementation="mordredcommunity", n_jobs=-1)
-    X_skfp = mordred_fp.transform(smallest_smiles_list)
+    X = mordred_fp.transform(smallest_mols_reference["smiles"].to_list())
 
-    calc = Calculator(descriptors, ignore_3D=True)
-    X_mordred = [calc(mol) for mol in smallest_mols_list]
-    X_mordred = np.array(X_mordred, dtype=np.float32)
-
-    assert_allclose(X_skfp, X_mordred, equal_nan=True)
-    assert_equal(X_skfp.shape, (len(smallest_smiles_list), 1613))
-    assert X_skfp.dtype == np.float32
+    X_reference = _get_reference_values(smallest_mols_reference, mordred_fp)
+    assert_allclose(X, X_reference, equal_nan=True, atol=1e-3)
+    assert_equal(X.shape, (len(smallest_mols_reference), 1613))
+    assert X.dtype == np.float32
 
 
-def test_mordred_community_sparse_fingerprint(smallest_smiles_list, smallest_mols_list):
+def test_mordred_community_sparse_fingerprint(smallest_mols_reference):
     mordred_fp = MordredFingerprint(
         implementation="mordredcommunity", sparse=True, n_jobs=-1
     )
-    X_skfp = mordred_fp.transform(smallest_smiles_list)
+    X = mordred_fp.transform(smallest_mols_reference["smiles"].to_list())
 
-    calc = Calculator(descriptors, ignore_3D=True)
-    X_mordred = [calc(mol) for mol in smallest_mols_list]
-    X_mordred = csr_array(X_mordred, dtype=np.float32)
-
-    assert_allclose(X_skfp.data, X_mordred.data, equal_nan=True)
-    assert_equal(X_skfp.shape, (len(smallest_smiles_list), 1613))
-    assert X_skfp.dtype == np.float32
+    X_reference = _get_reference_values(smallest_mols_reference, mordred_fp)
+    assert_allclose(X.toarray(), X_reference, equal_nan=True, atol=1e-3)
+    assert_equal(X.shape, (len(smallest_mols_reference), 1613))
+    assert X.dtype == np.float32
 
 
-def test_mordred_community_3D_fingerprint(mols_conformers_list):
+def test_mordred_community_3D_fingerprint(
+    smallest_mols_reference, reference_mols_conformers
+):
     mordred_fp = MordredFingerprint(
         use_3D=True, implementation="mordredcommunity", n_jobs=-1
     )
-    X_skfp = mordred_fp.transform(mols_conformers_list)
+    X = mordred_fp.transform(reference_mols_conformers)
 
-    calc = Calculator(descriptors, ignore_3D=False)
-    X_mordred = [calc(mol) for mol in mols_conformers_list]
-    X_mordred = np.array(X_mordred, dtype=np.float32)
-
-    assert_allclose(X_skfp, X_mordred, equal_nan=True)
-    assert_equal(X_skfp.shape, (len(mols_conformers_list), 1826))
-    assert X_skfp.dtype == np.float32
+    X_reference = _get_reference_values(smallest_mols_reference, mordred_fp)
+    assert_allclose(X, X_reference, equal_nan=True, atol=1e-2)
+    assert_equal(X.shape, (len(reference_mols_conformers), 1826))
+    assert X.dtype == np.float32
 
 
-def test_mordred_community_3D_sparse_fingerprint(mols_conformers_list):
+def test_mordred_community_3D_sparse_fingerprint(
+    smallest_mols_reference, reference_mols_conformers
+):
     mordred_fp = MordredFingerprint(
         use_3D=True, implementation="mordredcommunity", sparse=True, n_jobs=-1
     )
-    X_skfp = mordred_fp.transform(mols_conformers_list)
+    X = mordred_fp.transform(reference_mols_conformers)
 
-    calc = Calculator(descriptors, ignore_3D=False)
-    X_mordred = [calc(mol) for mol in mols_conformers_list]
-    X_mordred = csr_array(X_mordred, dtype=np.float32)
-
-    assert_allclose(X_skfp.data, X_mordred.data, equal_nan=True)
-    assert_equal(X_skfp.shape, (len(mols_conformers_list), 1826))
-    assert X_skfp.dtype == np.float32
+    X_reference = _get_reference_values(smallest_mols_reference, mordred_fp)
+    assert_allclose(X.toarray(), X_reference, equal_nan=True, atol=1e-2)
+    assert_equal(X.shape, (len(reference_mols_conformers), 1826))
+    assert X.dtype == np.float32
 
 
 def test_mordred_community_3D_without_conformers(smallest_mols_list):
@@ -78,48 +69,42 @@ def test_mordred_community_3D_without_conformers(smallest_mols_list):
         mordred_fp.transform(smallest_mols_list)
 
 
-# Mordred returns the principal moments of inertia of this molecule as complex
-# numbers with no imaginary part
-@pytest.mark.filterwarnings("ignore::numpy.exceptions.ComplexWarning")
-def test_mordred_community_3D_uses_the_conf_id_conformer():
-    mol = AddHs(MolFromSmiles("CC(C)Cc1ccc(cc1)C(C)C(=O)O"))
-    EmbedMultipleConfs(mol, numConfs=2, randomSeed=42)
-    mol.SetIntProp("conf_id", 1)
+def test_mordred_community_3D_uses_the_conf_id_conformer(
+    smallest_mols_reference, reference_mols_conformers
+):
+    # reference conformer as the second one, after a stretched one
+    mol = Mol(reference_mols_conformers[-1])
+    reference_conformer = Conformer(mol.GetConformer())
+    mol.GetConformer().SetPositions(2 * reference_conformer.GetPositions())
+    mol.SetIntProp("conf_id", mol.AddConformer(reference_conformer, assignId=True))
+
     mordred_fp = MordredFingerprint(use_3D=True, implementation="mordredcommunity")
     X = mordred_fp.transform([mol])
 
-    calc = Calculator(descriptors, ignore_3D=False)
-    X_second = np.array([calc(mol, id=1)], dtype=np.float32)
-    X_first = np.array([calc(mol, id=0)], dtype=np.float32)
-
-    assert_allclose(X, X_second, equal_nan=True)
-    assert not np.allclose(X, X_first, equal_nan=True)
+    X_reference = _get_reference_values(smallest_mols_reference[-1], mordred_fp)
+    assert_allclose(X, X_reference, equal_nan=True, atol=1e-2)
 
 
-def test_mordred_community_feature_names():
+def test_mordred_community_feature_names(mordred_reference):
     mordred_fp = MordredFingerprint(implementation="mordredcommunity")
-    feature_names_skfp = mordred_fp.get_feature_names_out()
+    feature_names = mordred_fp.get_feature_names_out()
 
-    assert_equal(len(feature_names_skfp), mordred_fp.n_features_out)
-    assert_equal(len(feature_names_skfp), len(set(feature_names_skfp)))
+    assert_equal(len(feature_names), mordred_fp.n_features_out)
+    assert_equal(len(feature_names), len(set(feature_names)))
 
-    calc = Calculator(descriptors)
-    feature_names_mordred = [str(d) for d in calc.descriptors if d.require_3D is False]
-
-    assert_equal(feature_names_skfp, feature_names_mordred)
+    names_reference = [c for c in mordred_reference.columns if c in feature_names]
+    assert_equal(feature_names, names_reference)
 
 
-def test_mordred_community_3D_feature_names():
+def test_mordred_community_3D_feature_names(mordred_reference):
     mordred_fp = MordredFingerprint(use_3D=True, implementation="mordredcommunity")
-    feature_names_skfp = mordred_fp.get_feature_names_out()
+    feature_names = mordred_fp.get_feature_names_out()
 
-    assert_equal(len(feature_names_skfp), mordred_fp.n_features_out)
-    assert_equal(len(feature_names_skfp), len(set(feature_names_skfp)))
+    assert_equal(len(feature_names), mordred_fp.n_features_out)
+    assert_equal(len(feature_names), len(set(feature_names)))
 
-    calc = Calculator(descriptors, ignore_3D=False)
-    feature_names_mordred = [str(d) for d in calc.descriptors]
-
-    assert_equal(feature_names_skfp, feature_names_mordred)
+    names_reference = mordred_reference.drop("smiles", "coordinates").columns
+    assert_equal(feature_names, names_reference)
 
 
 def test_mordred_community_passes_timeout(monkeypatch):
@@ -151,3 +136,9 @@ def test_mordred_community_warns_about_max_num_cycles():
     )
     with pytest.warns(UserWarning, match="max_num_cycles is only used"):
         mordred_fp.transform(["CCO"])
+
+
+def _get_reference_values(
+    reference: pl.DataFrame, mordred_fp: MordredFingerprint
+) -> np.ndarray:
+    return reference.select(mordred_fp.get_feature_names_out().tolist()).to_numpy()

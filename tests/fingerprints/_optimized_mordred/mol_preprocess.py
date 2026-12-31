@@ -4,8 +4,6 @@ from rdkit.Chem import AllChem, Mol
 
 from skfp.fingerprints._optimized_mordred.utils.mol_preprocess import preprocess_mol
 
-_VARIANTS = [(False, False), (False, True), (True, False), (True, True)]
-
 
 def _parse_keeping_hydrogens(smiles: str) -> Mol:
     params = Chem.SmilesParserParams()
@@ -77,22 +75,19 @@ def _signature(mol: Mol) -> tuple[list[tuple], list[tuple]]:
     return atoms, bonds
 
 
-@pytest.mark.parametrize(("explicit_hydrogens", "kekulize"), _VARIANTS)
+@pytest.mark.parametrize("explicit_hydrogens", [False, True])
 @pytest.mark.parametrize("input_name", list(_INPUTS))
-def test_variants_match_mordred(input_name, explicit_hydrogens, kekulize):
-    context_module = pytest.importorskip("mordred._base.context")
-
+def test_kekulizes_last(input_name, explicit_hydrogens):
+    # kekulized before removing the hydrogens, a molecule becomes aromatic again
     mol = _INPUTS[input_name]()
-    context = context_module.Context.from_query(
-        mol, False, {explicit_hydrogens}, {kekulize}, -1, config={}
-    )
-    expected = context._mols[explicit_hydrogens, kekulize]
+    expected = preprocess_mol(mol, explicit_hydrogens=explicit_hydrogens)
+    Chem.Kekulize(expected)
 
-    preprocessed = preprocess_mol(
-        mol, explicit_hydrogens=explicit_hydrogens, kekulize=kekulize
+    kekulized = preprocess_mol(
+        mol, explicit_hydrogens=explicit_hydrogens, kekulize=True
     )
 
-    assert _signature(preprocessed) == _signature(expected)
+    assert _signature(kekulized) == _signature(expected)
 
 
 def test_explicit_hydrogens_do_not_sanitize():

@@ -2,10 +2,12 @@ import os
 from pathlib import Path
 
 import huggingface_hub.constants as hf_constants
+import numpy as np
 import pandas as pd
+import polars as pl
 import pytest
 from _pytest.fixtures import FixtureRequest
-from rdkit.Chem import Mol, MolFromSmiles
+from rdkit.Chem import AddHs, Conformer, Mol, MolFromSmiles
 from rdkit.Chem.PropertyMol import PropertyMol
 
 from skfp.preprocessing import ConformerGenerator
@@ -70,6 +72,39 @@ def smallest_mols_list(smallest_smiles_list) -> list[Mol]:
 def mols_conformers_list(smallest_mols_list) -> list[PropertyMol]:
     conf_gen = ConformerGenerator()
     return conf_gen.transform(smallest_mols_list)
+
+
+@pytest.fixture(scope="session")
+def mordred_reference() -> pl.DataFrame:
+    """
+    Return descriptors computed by mordredcommunity, with a row per molecule.
+    See scripts/generate_mordred_references.py.
+    """
+    return pl.read_parquet(
+        Path(__file__).parent / "fingerprints" / "data" / "mordred_fp.parquet"
+    )
+
+
+@pytest.fixture(scope="session")
+def smallest_mols_reference(mordred_reference) -> pl.DataFrame:
+    return mordred_reference.filter(pl.col("coordinates").is_not_null())
+
+
+@pytest.fixture(scope="session")
+def reference_mols_conformers(smallest_mols_reference) -> list[Mol]:
+    """
+    Return molecules from ``smallest_mols_reference``, with their stored conformers.
+    """
+    mols = []
+    for smiles, coordinates in smallest_mols_reference.select(
+        "smiles", "coordinates"
+    ).iter_rows():
+        mol = AddHs(MolFromSmiles(smiles))
+        conformer = Conformer(mol.GetNumAtoms())
+        conformer.SetPositions(np.array(coordinates))
+        mol.SetIntProp("conf_id", mol.AddConformer(conformer))
+        mols.append(mol)
+    return mols
 
 
 def _load_test_data_smiles() -> pd.DataFrame:
