@@ -121,7 +121,7 @@ _ISOTOPE_MIC = [
 
 
 @pytest.mark.parametrize(
-    ("smiles", "expected"), zip(_ISOTOPE_SMILES, _ISOTOPE_MIC, strict=True)
+    ("smiles", "expected"), list(zip(_ISOTOPE_SMILES, _ISOTOPE_MIC, strict=True))
 )
 def test_modified_information_content_of_isotopes_matches_mordred(smiles, expected):
     # Mordred weighs a class by the mass of its last atom, which for these inputs
