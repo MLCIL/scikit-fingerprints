@@ -99,6 +99,11 @@ class KlekotaRothFingerprint(BaseSubstructureFingerprint):
             verbose=verbose,
         )
 
+    def _compile_smarts_patterns(self, patterns: Sequence[str]) -> list[Mol]:  # noqa: ARG002
+        # patterns are matched with a precomputed tree, which is already compiled and
+        # loaded only once, so compiling them again here would be wasted work
+        return []
+
     def get_feature_names_out(self, input_features=None) -> np.ndarray:  # noqa: ARG002
         """
         Get fingerprint output feature names. They are raw SMARTS patterns

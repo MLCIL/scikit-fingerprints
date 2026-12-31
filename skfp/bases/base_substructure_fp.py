@@ -72,26 +72,46 @@ class BaseSubstructureFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=len(patterns),
             count=count,
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
             verbose=verbose,
         )
-        self.patterns = self._compile_smarts_patterns(patterns)
+        self.patterns = patterns
+
+    @property
+    def patterns(self) -> Sequence[str]:
+        """
+        Molecular patterns in SMARTS format.
+        """
+        return self._patterns
+
+    @patterns.setter
+    def patterns(self, patterns: Sequence[str]) -> None:
+        # compile first, so that invalid patterns leave the object unchanged, and
+        # keep both in sync, so that output always matches the current patterns
+        self._compiled_patterns = self._compile_smarts_patterns(patterns)
+        self._patterns = patterns
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, equal to number of patterns.
+        """
+        return len(self.patterns)
 
     def _compile_smarts_patterns(self, patterns: Sequence[str]) -> list[Mol]:
-        # we have to perform validation manually, since we want to compile SMARTS
-        # patterns in constructor, and this happens before scikit-learn calls
-        # parameter validation
+        # we have to perform validation manually, since we compile SMARTS patterns
+        # when they are set, and this happens before scikit-learn calls parameter
+        # validation
         if not all(isinstance(pattern, str) for pattern in patterns):
             raise InvalidParameterError(
                 "The 'patterns' parameter must be a sequence of SMARTS patterns."
             )
         if not patterns:
             raise InvalidParameterError(
-                "The 'patterns' parameter must be a non-empty list of SMARTS patterns."
+                "The 'patterns' parameter must be a non-empty list."
             )
 
         compiled_patterns = []
@@ -99,8 +119,7 @@ class BaseSubstructureFingerprint(BaseFingerprintTransformer):
             pattern_mol = MolFromSmarts(pattern)
             if not pattern_mol:
                 raise InvalidParameterError(f"Got invalid SMARTS pattern: '{pattern}'")
-            else:
-                compiled_patterns.append(pattern_mol)
+            compiled_patterns.append(pattern_mol)
 
         return compiled_patterns
 
@@ -108,7 +127,10 @@ class BaseSubstructureFingerprint(BaseFingerprintTransformer):
         X = ensure_mols(X)
 
         X = [
-            [len(mol.GetSubstructMatches(pattern)) for pattern in self.patterns]
+            [
+                len(mol.GetSubstructMatches(pattern))
+                for pattern in self._compiled_patterns
+            ]
             for mol in X
         ]
         X = np.array(X, dtype=np.uint32)

@@ -111,7 +111,6 @@ class PatternFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=fp_size,
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
@@ -119,6 +118,13 @@ class PatternFingerprint(BaseFingerprintTransformer):
         )
         self.fp_size = fp_size
         self.tautomers = tautomers
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, equal to ``fp_size``.
+        """
+        return self.fp_size
 
     def transform(
         self, X: Sequence[str | Mol], copy: bool = False

@@ -456,9 +456,7 @@ class MACCSFingerprint(BaseFingerprintTransformer):
         batch_size: int | None = None,
         verbose: int | dict = 0,
     ):
-        n_features_out = len(COUNT_FEATURES) if count else len(MACCS_KEYS)
         super().__init__(
-            n_features_out=n_features_out,
             count=count,
             sparse=sparse,
             n_jobs=n_jobs,
@@ -488,6 +486,13 @@ class MACCSFingerprint(BaseFingerprintTransformer):
             self._key_feature_idxs, self._key_min_counts, strict=True
         ):
             self._max_needed_counts[idx] = max(self._max_needed_counts[idx], min_count)
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features: 166 for binary variant, 157 for count.
+        """
+        return len(COUNT_FEATURES) if self.count else len(MACCS_KEYS)
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:  # noqa: ARG002
         """

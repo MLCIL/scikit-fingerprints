@@ -44,16 +44,11 @@ class BaseNeuralFingerprintTransformer(BaseFingerprintTransformer):
     Models are stored at HuggingFace Hub repositories and are downloaded automatically when the model is instantiated.
 
     This class is not meant to be used directly. If you want to use custom neural fingerprints,
-    inherit from this class and implement the ``._prepare_input()`` and ``._forward_nn()`` methods.
+    inherit from this class and implement the ``._prepare_input()`` and ``._forward_nn()`` methods,
+    as well as the ``n_features_out`` property.
 
     Parameters
     ----------
-    n_features_out : int
-        Number of output features.
-
-    requires_conformers : bool, default=False
-        Whether the fingerprint requires 3D conformations as inputs.
-
     sparse : bool, default=False
         Whether to return dense NumPy array, or sparse SciPy CSR array.
 
@@ -99,8 +94,6 @@ class BaseNeuralFingerprintTransformer(BaseFingerprintTransformer):
 
     def __init__(
         self,
-        n_features_out: int,
-        requires_conformers: bool = False,
         sparse: bool = False,
         n_jobs: int | None = None,
         batch_size: int | None = None,
@@ -109,8 +102,6 @@ class BaseNeuralFingerprintTransformer(BaseFingerprintTransformer):
         weights_path: str | None = None,
     ):
         super().__init__(
-            n_features_out=n_features_out,
-            requires_conformers=requires_conformers,
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
@@ -142,6 +133,9 @@ class BaseNeuralFingerprintTransformer(BaseFingerprintTransformer):
             Array with fingerprints.
         """
         self._validate_params()
+
+        if len(X) == 0:
+            raise ValueError("Input is empty, at least one molecule is required")
 
         if copy:
             X = deepcopy(X)

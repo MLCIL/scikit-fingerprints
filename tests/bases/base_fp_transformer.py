@@ -38,6 +38,13 @@ def test_base_invalid_params(smiles_list):
 
 
 @pytest.mark.parametrize("n_jobs", [1, 2])
+def test_base_empty_input(n_jobs):
+    ecfp_fp = ECFPFingerprint(n_jobs=n_jobs)
+    with pytest.raises(ValueError, match="Input is empty"):
+        ecfp_fp.transform([])
+
+
+@pytest.mark.parametrize("n_jobs", [1, 2])
 def test_base_verbose(n_jobs, smiles_list, capsys):
     ecfp_fp = ECFPFingerprint(n_jobs=n_jobs, verbose=True)
     ecfp_fp.transform(smiles_list)

@@ -417,7 +417,6 @@ class RDKit2DDescriptorsFingerprint(BaseFingerprintTransformer):
         normalization: str = "none",
     ):
         super().__init__(
-            n_features_out=200,
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
@@ -427,6 +426,13 @@ class RDKit2DDescriptorsFingerprint(BaseFingerprintTransformer):
         self.clip_val = clip_val
 
         self.normalization = normalization
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, always 200.
+        """
+        return 200
 
     def _validate_params(self) -> None:
         super()._validate_params()

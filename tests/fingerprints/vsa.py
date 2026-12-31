@@ -140,5 +140,9 @@ def test_vsa_variants():
     for variant in ["SlogP", "SMR", "PEOE", "EState", "all_original", "all"]:
         VSAFingerprint(variant=variant)
 
+    # following scikit-learn, parameters are validated when used, not in constructor
+    fp = VSAFingerprint(variant="nonexistent")
+    with pytest.raises(ValueError, match="The 'variant' parameter"):
+        fp.transform(["CCO"])
     with pytest.raises(ValueError, match='Variant "nonexistent" not recognized'):
-        VSAFingerprint(variant="nonexistent")
+        _ = fp.n_features_out

@@ -1,5 +1,6 @@
 import itertools
 import struct
+import warnings
 from collections import defaultdict
 from collections.abc import Sequence
 from hashlib import sha256
@@ -154,8 +155,9 @@ class MAPFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
         random_state: int | np.random.RandomState | None = 0,
     ):
+        # "count" is derived from "variant", which thus has to be set first
+        self.variant = variant
         super().__init__(
-            n_features_out=fp_size,
             count=(variant == "count"),
             sparse=sparse,
             n_jobs=n_jobs,
@@ -166,8 +168,31 @@ class MAPFingerprint(BaseFingerprintTransformer):
         self.radius = radius
         self.include_duplicated_shingles = include_duplicated_shingles
         self.include_chirality = include_chirality
-        self.variant = variant
         self.random_state = random_state
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, equal to ``fp_size``.
+        """
+        return self.fp_size
+
+    @property
+    def count(self) -> bool:
+        """
+        Whether counts are returned, depends on ``variant``.
+        """
+        return self.variant == "count"
+
+    @count.setter
+    def count(self, value: bool) -> None:
+        # "count" cannot be set directly, it is derived from "variant" parameter
+        if value != self.count:
+            warnings.warn(
+                "Setting 'count' attribute of MAPFingerprint has no effect, "
+                "use the 'variant' parameter instead.",
+                stacklevel=2,
+            )
 
     def transform(
         self, X: Sequence[str | Mol], copy: bool = False

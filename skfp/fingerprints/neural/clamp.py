@@ -137,13 +137,19 @@ class CLAMPFingerprint(BaseNeuralFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=768,
             n_jobs=n_jobs,
             batch_size=batch_size,
             verbose=verbose,
             device=device,
             weights_path=weights_path,
         )
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, always 768.
+        """
+        return 768
 
     def transform(self, X: Sequence[str | Mol], copy: bool = False) -> np.ndarray:
         """

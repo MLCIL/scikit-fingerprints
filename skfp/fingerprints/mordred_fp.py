@@ -102,16 +102,27 @@ class MordredFingerprint(BaseFingerprintTransformer):
         batch_size: int | None = None,
         verbose: int | dict = 0,
     ):
-        n_features_out = 1826 if use_3D else 1613
         super().__init__(
-            n_features_out=n_features_out,
-            requires_conformers=use_3D,
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
             verbose=verbose,
         )
         self.use_3D = use_3D
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features: 1613, or 1826 with ``use_3D``.
+        """
+        return 1826 if self.use_3D else 1613
+
+    @property
+    def requires_conformers(self) -> bool:
+        """
+        Whether conformers are required, equal to ``use_3D``.
+        """
+        return self.use_3D
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:  # noqa: ARG002
         """

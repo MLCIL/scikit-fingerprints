@@ -48,13 +48,19 @@ class DummyNeuralFingerprint(BaseNeuralFingerprintTransformer):
         device: str | torch.device = "cpu",
     ):
         super().__init__(
-            n_features_out=N_FEATURES_OUT,
             n_jobs=n_jobs,
             batch_size=batch_size,
             verbose=verbose,
             device=device,
             weights_path=weights_path,
         )
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features.
+        """
+        return N_FEATURES_OUT
 
     @classmethod
     def _load_model(cls, path: str) -> DummyEncoder:
@@ -122,6 +128,13 @@ def test_base_neural_verbose(n_jobs, weights_path, smiles_list, capsys):
     output = capsys.readouterr().err
     assert "100%" in output
     assert "it/s" in output
+
+
+@pytest.mark.parametrize("n_jobs", [1, 2])
+def test_base_neural_empty_input(n_jobs, weights_path):
+    fp = DummyNeuralFingerprint(weights_path=weights_path, n_jobs=n_jobs)
+    with pytest.raises(ValueError, match="Input is empty"):
+        fp.transform([])
 
 
 def test_base_neural_batch_size_splits_input(weights_path, smiles_list):

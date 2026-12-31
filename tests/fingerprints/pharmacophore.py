@@ -219,6 +219,27 @@ def test_pharmacophore_count_3D_sparse_fingerprint(mols_conformers_list):
     assert np.all(X_skfp.data > 0)
 
 
+@pytest.mark.parametrize("sparse", [False, True])
+def test_pharmacophore_raw_bits_count_fingerprint(
+    sparse, smallest_smiles_list, smallest_mols_list
+):
+    pharmacophore_fp = PharmacophoreFingerprint(count=True, sparse=sparse, n_jobs=-1)
+    X_skfp = pharmacophore_fp.transform(smallest_smiles_list)
+    if sparse:
+        X_skfp = X_skfp.toarray()
+
+    X_rdkit = np.zeros((len(smallest_mols_list), 39972), dtype=np.uint32)
+    fps_rdkit = _get_rdkit_pharmacophore_fp(smallest_mols_list, count=True)
+    for idx, fp in enumerate(fps_rdkit):
+        assert_equal(fp.GetLength(), 39972)
+        for bit, value in fp.GetNonzeroElements().items():
+            X_rdkit[idx, bit] = value
+
+    assert_equal(X_skfp, X_rdkit)
+    assert X_skfp.dtype == np.uint32
+    assert np.any(X_skfp > 1)
+
+
 def test_pharmacophore_2_2_points(smallest_smiles_list, smallest_mols_list):
     pharmacophore_fp = PharmacophoreFingerprint(min_points=2, max_points=2)
     X_skfp = pharmacophore_fp.transform(smallest_smiles_list)
@@ -243,14 +264,19 @@ def test_pharmacophore_3_3_points(smallest_smiles_list, smallest_mols_list):
     assert_equal(X_skfp.shape, (len(smallest_smiles_list), 39720))
 
 
-def test_pharmacophore_wrong_n_points():
-    with pytest.raises(ValueError) as exc_info:
-        PharmacophoreFingerprint(min_points=3, max_points=2)
-    assert "min_points <= max_points" in str(exc_info)
+def test_pharmacophore_wrong_n_points(smallest_smiles_list):
+    # following scikit-learn, parameters are validated when used, not in constructor
+    fp = PharmacophoreFingerprint(min_points=3, max_points=2)
+    with pytest.raises(ValueError, match="must be greater or equal to min_points"):
+        fp.transform(smallest_smiles_list)
+    with pytest.raises(ValueError, match="min_points <= max_points"):
+        _ = fp.n_features_out
 
-    with pytest.raises(ValueError) as exc_info:
-        PharmacophoreFingerprint(max_points=4)
-    assert "min_points and max_points must be 2 or 3" in str(exc_info)
+    fp = PharmacophoreFingerprint(max_points=4)
+    with pytest.raises(ValueError, match="The 'max_points' parameter"):
+        fp.transform(smallest_smiles_list)
+    with pytest.raises(ValueError, match="min_points and max_points must be 2 or 3"):
+        _ = fp.n_features_out
 
 
 def _get_rdkit_pharmacophore_fp(

@@ -132,7 +132,6 @@ class TopologicalTorsionFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=fp_size,
             count=count,
             sparse=sparse,
             n_jobs=n_jobs,
@@ -144,6 +143,13 @@ class TopologicalTorsionFingerprint(BaseFingerprintTransformer):
         self.use_pharmacophoric_invariants = use_pharmacophoric_invariants
         self.include_chirality = include_chirality
         self.count_simulation = count_simulation
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, equal to ``fp_size``.
+        """
+        return self.fp_size
 
     def transform(
         self, X: Sequence[str | Mol], copy: bool = False

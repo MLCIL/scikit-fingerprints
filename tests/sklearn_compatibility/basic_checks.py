@@ -83,6 +83,51 @@ def test_basic_sklearn_checks_for_preprocessors(
     run_checks(preproc_name, preproc_obj)
 
 
+@pytest.mark.parametrize(
+    "fp_cls, params",
+    [
+        (skfp.fingerprints.AtomPairFingerprint, {"use_3D": True}),
+        (skfp.fingerprints.AutocorrFingerprint, {"use_3D": True}),
+        (skfp.fingerprints.ECFPFingerprint, {"fp_size": 512}),
+        (skfp.fingerprints.ECFPFingerprint, {"count": True}),
+        (skfp.fingerprints.E3FPFingerprint, {"fp_size": 512}),
+        (skfp.fingerprints.ERGFingerprint, {"max_path": 10}),
+        (skfp.fingerprints.LaggnerFingerprint, {"count": True}),
+        (skfp.fingerprints.MACCSFingerprint, {"count": True}),
+        (skfp.fingerprints.MAPFingerprint, {"variant": "count"}),
+        (skfp.fingerprints.MordredFingerprint, {"use_3D": True}),
+        (skfp.fingerprints.PharmacophoreFingerprint, {"variant": "folded"}),
+        (skfp.fingerprints.PharmacophoreFingerprint, {"use_3D": True}),
+        (
+            skfp.fingerprints.PharmacophoreFingerprint,
+            {"min_points": 3, "max_points": 3},
+        ),
+        (skfp.fingerprints.PubChemFingerprint, {"count": True}),
+        (skfp.fingerprints.VSAFingerprint, {"variant": "all"}),
+    ],
+)
+def test_set_params_equivalent_to_constructor(fp_cls, params, mols_conformers_list):
+    # everything that depends on parameters must follow their current values, e.g.
+    # hyperparameter tuning changes them with set_params(), after initialization
+    X = mols_conformers_list[:n_samples]
+
+    fp_changed = fp_cls().set_params(**params)
+    fp_expected = fp_cls(**params)
+
+    assert_equal(fp_changed.n_features_out, fp_expected.n_features_out)
+    assert_equal(fp_changed.requires_conformers, fp_expected.requires_conformers)
+    assert_equal(fp_changed.count, fp_expected.count)
+
+    X_changed = fp_changed.transform(X)
+    assert_equal(X_changed, fp_expected.transform(X))
+    assert_equal(X_changed.shape, (n_samples, fp_changed.n_features_out))
+    assert_equal(len(fp_changed.get_feature_names_out()), fp_changed.n_features_out)
+
+    # set_output() API uses the number of features to create column names
+    df = fp_changed.set_output(transform="pandas").transform(X)
+    assert_equal(df.shape, (n_samples, fp_changed.n_features_out))
+
+
 def run_checks(fp_name: str, fp_obj: BaseFingerprintTransformer):
     checks = [
         check_no_attributes_set_in_init,

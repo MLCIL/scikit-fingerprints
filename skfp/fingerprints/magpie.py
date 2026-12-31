@@ -169,13 +169,18 @@ class MAGPIEFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=145,
-            requires_conformers=False,
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
             verbose=verbose,
         )
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, always 145.
+        """
+        return 145
 
     def get_feature_names_out(self, input_features=None) -> np.ndarray:  # noqa: ARG002
         """

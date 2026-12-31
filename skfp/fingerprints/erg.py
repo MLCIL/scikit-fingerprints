@@ -157,7 +157,6 @@ class ERGFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=int(max_path * 21),
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
@@ -167,6 +166,13 @@ class ERGFingerprint(BaseFingerprintTransformer):
         self.min_path = min_path
         self.max_path = max_path
         self.variant = variant
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, equal to ``21 * max_path``.
+        """
+        return int(self.max_path * 21)
 
     def _validate_params(self) -> None:
         super()._validate_params()

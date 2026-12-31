@@ -155,7 +155,6 @@ class RDKitFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=fp_size,
             count=count,
             sparse=sparse,
             n_jobs=n_jobs,
@@ -170,6 +169,13 @@ class RDKitFingerprint(BaseFingerprintTransformer):
         self.num_bits_per_feature = num_bits_per_feature
         self.linear_paths_only = linear_paths_only
         self.count_simulation = count_simulation
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, equal to ``fp_size``.
+        """
+        return self.fp_size
 
     def _validate_params(self) -> None:
         super()._validate_params()

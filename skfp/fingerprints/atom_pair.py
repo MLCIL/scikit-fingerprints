@@ -176,8 +176,6 @@ class AtomPairFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=fp_size,
-            requires_conformers=use_3D,
             count=count,
             sparse=sparse,
             n_jobs=n_jobs,
@@ -192,6 +190,20 @@ class AtomPairFingerprint(BaseFingerprintTransformer):
         self.use_3D = use_3D
         self.count_simulation = count_simulation
         self.scale_by_hac = scale_by_hac
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, equal to ``fp_size``.
+        """
+        return self.fp_size
+
+    @property
+    def requires_conformers(self) -> bool:
+        """
+        Whether conformers are required, equal to ``use_3D``.
+        """
+        return self.use_3D
 
     def _validate_params(self) -> None:
         super()._validate_params()

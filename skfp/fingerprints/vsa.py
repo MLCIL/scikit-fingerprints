@@ -131,13 +131,19 @@ class VSAFingerprint(BaseFingerprintTransformer):
         verbose: int | dict = 0,
     ):
         super().__init__(
-            n_features_out=self._get_n_features_out(variant),
             sparse=sparse,
             n_jobs=n_jobs,
             batch_size=batch_size,
             verbose=verbose,
         )
         self.variant = variant
+
+    @property
+    def n_features_out(self) -> int:
+        """
+        Number of output features, depends on ``variant``.
+        """
+        return self._get_n_features_out(self.variant)
 
     def _get_n_features_out(self, variant: str) -> int:
         n_features_out = {
