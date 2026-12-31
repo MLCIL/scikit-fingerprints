@@ -35,8 +35,7 @@ See skfp/fingerprints/data/mordred-community_bsd_license.txt for the license tex
 _RDKIT_PERIODIC_TABLE = Chem.GetPeriodicTable()
 
 # bond order per bond type, as RDKit's GetBondTypeAsDouble reports it, where a dative
-# bond counts as single; the types RDKit has no order for (THREECENTER, DATIVEL,
-# DATIVER, OTHER) stay NaN, as Mordred fails on them
+# bond counts as single
 BOND_ORDERS = np.full(max(int(bond_type) for bond_type in BondType.values) + 1, np.nan)
 BOND_ORDERS[[int(BondType.UNSPECIFIED), int(BondType.ZERO)]] = [0.0, 0.0]
 BOND_ORDERS[[int(BondType.IONIC), int(BondType.HYDROGEN)]] = [0.0, 0.0]
@@ -47,6 +46,8 @@ BOND_ORDERS[[int(BondType.ONEANDAHALF), int(BondType.TWOANDAHALF)]] = [1.5, 2.5]
 BOND_ORDERS[[int(BondType.THREEANDAHALF), int(BondType.FOURANDAHALF)]] = [3.5, 4.5]
 BOND_ORDERS[[int(BondType.FIVEANDAHALF), int(BondType.AROMATIC)]] = [5.5, 1.5]
 BOND_ORDERS[[int(BondType.DATIVEONE), int(BondType.DATIVE)]] = [1.0, 1.0]
+BOND_ORDERS[[int(BondType.DATIVEL), int(BondType.DATIVER)]] = [1.0, 1.0]
+BOND_ORDERS[[int(BondType.THREECENTER), int(BondType.OTHER)]] = [0.0, 0.0]
 
 # number of outer (valence) electrons per atomic number
 _N_OUTER_ELECS = np.array(

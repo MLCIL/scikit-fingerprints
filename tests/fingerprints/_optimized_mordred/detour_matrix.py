@@ -88,12 +88,21 @@ def test_detour_matrix_reference_values(feature_name, molecule, computed_values)
 
 
 def test_detour_index_cage_with_incomplete_ring_systems():
-    # a cage whose perceived rings miss some of its cycles, so the detour matrix
-    # has to fall back to the bridgeless components; expected value from a brute
-    # force over all simple paths (the rings alone would give 185)
+    # a cage whose rings, listed as RDKit 2026.03 perceives them, miss some of its
+    # cycles, so the detour matrix has to fall back to the bridgeless components;
+    # expected value from a brute force over all simple paths (the rings alone would
+    # give 185)
     mol = preprocess_mol(MolFromSmiles("C1C2C34C1C21CC12C3C42"))
     props = AtomicProperties(mol)
     rings = RingSets(mol, props)
+    rings.simple_ring_atom_sets = [
+        {4, 5, 6},
+        {2, 7, 8},
+        {6, 7, 8},
+        {0, 1, 2, 3},
+        {0, 1, 3, 4},
+        {1, 2, 3, 4},
+    ]
     ring_systems = _get_ring_systems(rings.simple_ring_atom_sets)
     assert not _are_ring_systems_complete(props, ring_systems)
 

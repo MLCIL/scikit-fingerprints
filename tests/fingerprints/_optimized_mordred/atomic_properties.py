@@ -1,7 +1,6 @@
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
-from rdkit import rdBase
 from rdkit.Chem import BondType, MolFromSmiles, RWMol
 
 from skfp.fingerprints._optimized_mordred.utils.atomic_properties import (
@@ -177,14 +176,8 @@ def test_sum_over_bonds_without_end_values_gives_both_ends_the_same():
 
 @pytest.mark.parametrize("bond_type", list(BondType.values.values()), ids=str)
 def test_bond_orders_match_rdkit(bond_type):
-    # Mordred reads bond orders with GetBondTypeAsDouble, which raises for the
-    # types it has no order for; those stay NaN
+    # Mordred reads bond orders with GetBondTypeAsDouble
     bond = RWMol(MolFromSmiles("CC")).GetBondWithIdx(0)
     bond.SetBondType(bond_type)
-    try:
-        with rdBase.BlockLogs():
-            expected = bond.GetBondTypeAsDouble()
-    except RuntimeError:
-        expected = np.nan
 
-    assert_allclose(BOND_ORDERS[int(bond_type)], expected)
+    assert_allclose(BOND_ORDERS[int(bond_type)], bond.GetBondTypeAsDouble())
