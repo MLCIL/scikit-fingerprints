@@ -62,7 +62,9 @@ def save_descriptors() -> None:
 
 
 def save_preprocessed_mols() -> None:
-    """Save atoms and bonds of the molecule variants Mordred computes descriptors on."""
+    """
+    Save atoms and bonds of the molecule variants Mordred computes descriptors on.
+    """
     signatures = {
         name: [_signature(_preprocess(get_mol(), *variant)) for variant in _VARIANTS]
         for name, get_mol in _INPUTS.items()
