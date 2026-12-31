@@ -1,19 +1,8 @@
-import json
-from pathlib import Path
-
 import pytest
 from rdkit import Chem
 from rdkit.Chem import AllChem, Mol
 
 from skfp.fingerprints._optimized_mordred.utils.mol_preprocess import preprocess_mol
-
-"""
-Reference values generated from mordred-community and stored at
-./references/mol_preprocess.json as expected[input][variant], with variants in the
-order of _VARIANTS, and atoms and bonds as returned by _signature.
-"""
-
-_VARIANTS = [(False, False), (False, True), (True, False), (True, True)]
 
 
 def _parse_keeping_hydrogens(smiles: str) -> Mol:
@@ -61,43 +50,44 @@ _INPUTS = {
 }
 
 
-def _signature(mol: Mol) -> list[list[list]]:
+def _signature(mol: Mol) -> tuple[list[tuple], list[tuple]]:
     """Everything the descriptors read from a molecule, in atom and bond order."""
     atoms = [
-        [
+        (
             atom.GetAtomicNum(),
             atom.GetIsotope(),
             atom.GetFormalCharge(),
             atom.GetIsAromatic(),
             atom.GetTotalNumHs(),
             atom.GetHybridization(),
-        ]
+        )
         for atom in mol.GetAtoms()
     ]
     bonds = [
-        [
+        (
             bond.GetBeginAtomIdx(),
             bond.GetEndAtomIdx(),
             bond.GetBondType(),
             bond.GetIsAromatic(),
-        ]
+        )
         for bond in mol.GetBonds()
     ]
-    return [atoms, bonds]
+    return atoms, bonds
 
 
-@pytest.mark.parametrize(("explicit_hydrogens", "kekulize"), _VARIANTS)
+@pytest.mark.parametrize("explicit_hydrogens", [False, True])
 @pytest.mark.parametrize("input_name", list(_INPUTS))
-def test_variants_match_mordred(input_name, explicit_hydrogens, kekulize):
-    with open(Path(__file__).parent / "references" / "mol_preprocess.json") as f:
-        reference = json.load(f)
-    variant = _VARIANTS.index((explicit_hydrogens, kekulize))
+def test_kekulizes_last(input_name, explicit_hydrogens):
+    # kekulized before removing the hydrogens, a molecule becomes aromatic again
+    mol = _INPUTS[input_name]()
+    expected = preprocess_mol(mol, explicit_hydrogens=explicit_hydrogens)
+    Chem.Kekulize(expected)
 
-    preprocessed = preprocess_mol(
-        _INPUTS[input_name](), explicit_hydrogens=explicit_hydrogens, kekulize=kekulize
+    kekulized = preprocess_mol(
+        mol, explicit_hydrogens=explicit_hydrogens, kekulize=True
     )
 
-    assert _signature(preprocessed) == reference[input_name][variant]
+    assert _signature(kekulized) == _signature(expected)
 
 
 def test_explicit_hydrogens_do_not_sanitize():

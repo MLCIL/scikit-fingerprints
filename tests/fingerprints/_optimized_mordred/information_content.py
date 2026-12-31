@@ -2,7 +2,6 @@ import json
 from pathlib import Path
 
 import numpy as np
-import polars as pl
 import pytest
 from numpy.testing import assert_allclose
 from rdkit.Chem import (
@@ -110,17 +109,24 @@ _ISOTOPE_SMILES = [
     "[13CH3]c1ccccc1",
 ]
 
+# MIC0-MIC5 of these molecules, computed by mordredcommunity 2.1.0
+_ISOTOPE_MIC = [
+    [6.650588, 13.603065, 19.091894, 23.621979, 23.941507, 23.941507],
+    [12.460561, 13.508791, 13.508791, 13.508791, 13.508791, 13.508791],
+    [11.178246, 16.302768, 17.218082, 17.218082, 17.218082, 17.218082],
+    [7.012551, 7.012551, 7.012551, 7.012551, 7.012551, 7.012551],
+    [11.256748, 15.448969, 21.782233, 26.706890, 27.075577, 27.075577],
+    [6.650588, 13.861533, 19.350362, 23.618398, 23.937927, 23.937927],
+]
 
-@pytest.mark.parametrize("smiles", _ISOTOPE_SMILES)
-def test_modified_information_content_of_isotopes_matches_mordred(
-    smiles, mordred_reference
-):
+
+@pytest.mark.parametrize(
+    ("smiles", "expected"), zip(_ISOTOPE_SMILES, _ISOTOPE_MIC, strict=True)
+)
+def test_modified_information_content_of_isotopes_matches_mordred(smiles, expected):
     # Mordred weighs a class by the mass of its last atom, which for these inputs
     # agrees with the atomic mass of the class's atoms, or, for a class mixing
     # isotopes, with the atomic weight of their element
-    reference = mordred_reference.filter(pl.col("smiles") == smiles)
-    expected = reference.select([f"MIC{o}" for o in range(6)]).row(0)
-
     actual = _modified_information_content(MolFromSmiles(smiles))
     assert_allclose(actual, expected, rtol=1e-6)
 
